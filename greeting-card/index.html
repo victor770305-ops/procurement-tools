@@ -713,20 +713,33 @@ function buildAudio(A){
   function birds(t){const kind=KINDS[R()*4|0],pan=rr(-.3,.3);let x=bird(t,kind,pan,3+(R()*3|0));
     if(R()<.45){const k2=KINDS.filter(q=>q!==kind)[R()*2|0];x+=rr(.6,1.6);x+=bird(t+x,k2,clamp(-pan+rr(-.15,.15),-.4,.4),2+(R()*2|0))}   /* 另一隻回應 */
     return x}
-  /* 蟲鳴：鈴蟲「鈴——」或蟋蟀「咕嚕咕嚕」 */
+  /* 蟲鳴的兩種叫法：鈴蟲「鈴——」（方波調幅的長音）、蟋蟀「咕嚕咕嚕」（一串短脈衝） */
+  function bell(t,f,d,amp,pan,bus){const o=A.createOscillator(),am=A.createGain(),lfo=A.createOscillator(),lg=A.createGain(),env=A.createGain();
+    o.frequency.setValueAtTime(f,t);o.frequency.linearRampToValueAtTime(f*.985,t+d);lfo.type='square';lfo.frequency.value=rr(36,44);lg.gain.value=.5;am.gain.value=.5;lfo.connect(lg).connect(am.gain);
+    const a=Math.min(.05,d*.2),r=Math.min(.12,d*.3);env.gain.setValueAtTime(0,t);env.gain.linearRampToValueAtTime(amp,t+a);env.gain.setValueAtTime(amp,t+d-r);env.gain.linearRampToValueAtTime(0,t+d);
+    o.connect(am).connect(env);panTo(env,pan,bus);o.start(t);lfo.start(t);o.stop(t+d+.02);lfo.stop(t+d+.02)}
+  function trill(t,f,amp,pan,bus){const p=4+(R()*3|0);for(let q=0;q<p;q++)tone(t+q*.045,.03,[f*.92,f*.95,f*.93],amp*(1-q*.08),pan,bus,.05);return p*.045}
+  /* 前景：偶爾一隻比較近的蟲 */
   function bugs(t){const pan=(R()<.5?-1:1)*rr(.45,.75),f=rr(4200,4700);let x=0;
-    if(R()<.55){const n=6+(R()*6|0);for(let i=0;i<n;i++){const d=rr(.4,.7),o=A.createOscillator(),am=A.createGain(),lfo=A.createOscillator(),lg=A.createGain(),env=A.createGain();
-        o.frequency.setValueAtTime(f,t+x);o.frequency.linearRampToValueAtTime(f*.985,t+x+d);lfo.type='square';lfo.frequency.value=rr(36,44);lg.gain.value=.5;am.gain.value=.5;lfo.connect(lg).connect(am.gain);
-        env.gain.setValueAtTime(0,t+x);env.gain.linearRampToValueAtTime(.03,t+x+.05);env.gain.setValueAtTime(.03,t+x+d-.12);env.gain.linearRampToValueAtTime(0,t+x+d);
-        o.connect(am).connect(env);panTo(env,pan,bugBus);o.start(t+x);lfo.start(t+x);o.stop(t+x+d+.02);lfo.stop(t+x+d+.02);x+=d+rr(.25,.5)}}
-    else{const n=6+(R()*5|0);for(let i=0;i<n;i++){const pulses=4+(R()*3|0);for(let q=0;q<pulses;q++)tone(t+x+q*.045,.03,[f*.92,f*.95,f*.93],.026*(1-q*.08),pan,bugBus,.05);x+=pulses*.045+rr(.35,.7)}}
+    if(R()<.55){const n=6+(R()*6|0);for(let i=0;i<n;i++){const d=rr(.4,.7);bell(t+x,f,d,.03,pan,bugBus);x+=d+rr(.25,.5)}}
+    else{const n=6+(R()*5|0);for(let i=0;i<n;i++)x+=trill(t+x,f,.026,pan,bugBus)+rr(.35,.7)}
     return x}
-  /* 導演：事件之間一定留白 */
-  let nextAt=A.currentTime+rr(2,4),last='',streak=0;
-  function sched(until){while(nextAt<until){let kind=R()<.55?'birds':'bugs';if(kind===last&&streak>=2)kind=kind==='birds'?'bugs':'birds';
-      streak=kind===last?streak+1:1;last=kind;const dur=kind==='birds'?birds(nextAt):bugs(nextAt);nextAt+=dur+rr(3,7)}}
+  /* 蟲鳴底：四隻遠近不同的蟲，各有自己的音高與節奏，叫一陣、歇一下，彼此錯開，所以一直都在 */
+  const farBus=A.createGain(),fLP=A.createBiquadFilter();fLP.type='lowpass';fLP.frequency.value=5200;
+  const fDry=A.createGain();fDry.gain.value=.45;const fWet=A.createGain();fWet.gain.value=.6;farBus.connect(fLP);fLP.connect(fDry).connect(master);fLP.connect(fWet).connect(verb);
+  const pick=()=>R()<.6?'bell':'trill';
+  const voices=[[.012,.62,bugBus],[.011,-.7,bugBus],[.006,.32,farBus],[.005,-.28,farBus]].map(([amp,pan,bus])=>
+    ({amp,pan,bus,type:pick(),f:rr(3900,4900),per:rr(.75,1.3),next:A.currentTime+rr(.3,3),sing:rr(4,14)}));
+  function bed(until){for(const v of voices)while(v.next<until){
+      if(v.sing<=0){v.next+=rr(1.5,6);v.sing=rr(5,16);if(R()<.25){v.type=pick();v.f=rr(3900,4900);v.per=rr(.75,1.3)}continue}
+      let d;if(v.type==='bell'){d=rr(.35,.6);bell(v.next,v.f*rr(.995,1.005),d,v.amp*rr(.8,1),v.pan,v.bus)}else d=trill(v.next,v.f,v.amp*1.1*rr(.8,1),v.pan,v.bus);
+      const st=d+v.per*rr(.85,1.15)*(v.type==='bell'?.6:.7);v.next+=st;v.sing-=st}}
+  /* 導演：前景以鳥為主，事件之間留白；蟲不連續出現 */
+  let nextAt=A.currentTime+rr(2,4),last='';
+  function sched(until){bed(until);while(nextAt<until){let kind=R()<.75?'birds':'bugs';if(kind==='bugs'&&last==='bugs')kind='birds';
+      last=kind;const dur=kind==='birds'?birds(nextAt):bugs(nextAt);nextAt+=dur+rr(3,7)}}
   wind.start();
-  return{A,master,lp,wg,rust,sched,skip:t=>{if(nextAt<t)nextAt=t+rr(2,4)}};
+  return{A,master,lp,wg,rust,sched,skip:t=>{if(nextAt<t)nextAt=t+rr(2,4);for(const v of voices)if(v.next<t)v.next=t+rr(.2,2)}};
 }
 function initAudio(){AU=buildAudio(new(window.AudioContext||window.webkitAudioContext)())}
 function audioTick(){
