@@ -690,13 +690,22 @@ function buildAudio(A){
   const wind=A.createBufferSource();wind.buffer=buf(9,2,d=>{let l=0;for(let k=0;k<d.length;k++){l=(l+.02*(R()*2-1))/1.02;d[k]=l*2.4}});wind.loop=true;
   const lp=A.createBiquadFilter();lp.type='lowpass';lp.frequency.value=260;lp.Q.value=.25;
   const wg=A.createGain();wg.gain.value=.2;wind.connect(lp).connect(wg).connect(master);
-  /* 楓葉沙沙：由細小顆粒組成，左右聲道各自起伏 */
-  const rustleBuf=()=>buf(7,1,d=>{let env=0,dens=.5;for(let k=0;k<d.length;k++){if(k%2048===0)dens=Math.max(.05,Math.min(1,dens+(R()-.5)*.35));
-      if(R()<dens*.004)env=Math.min(1,env+rr(.3,1));env*=.9985;d[k]=(R()*2-1)*env*.6}});
-  const rust=[];for(const pan of[-.55,.55]){const s=A.createBufferSource();s.buffer=rustleBuf();s.loop=true;s.playbackRate.value=rr(.92,1.08);
-    const hp=A.createBiquadFilter();hp.type='highpass';hp.frequency.value=1500;const bp=A.createBiquadFilter();bp.type='peaking';bp.frequency.value=3800;bp.gain.value=5;bp.Q.value=.7;
-    const lo=A.createBiquadFilter();lo.type='lowpass';lo.frequency.value=7500;const g=A.createGain();g.gain.value=.025;const pn=A.createStereoPanner?A.createStereoPanner():null;
-    s.connect(hp).connect(bp).connect(lo).connect(g);if(pn){pn.pan.value=pan;g.connect(pn).connect(master)}else g.connect(master);s.start();rust.push(g)}
+  /* 楓葉沙沙：乾葉片互相碰觸的「脆響」——一叢叢短促、各有音高的小共鳴，中間有停頓，不是連續噪音 */
+  const leafBuf=sec=>buf(sec,1,d=>{const N=d.length,ph=[0,1,2].map(()=>R()*6.283),fr=[rr(.09,.14),rr(.21,.33),rr(.5,.7)];
+    const D=t=>{const v=.5+.22*Math.sin(t*fr[0]*6.283+ph[0])+.18*Math.sin(t*fr[1]*6.283+ph[1])+.1*Math.sin(t*fr[2]*6.283+ph[2]);return Math.max(0,v)**1.8};
+    const tmp=new Float32Array(Math.round(sr*.09));
+    const click=(pos,amp)=>{const body=R()<.22,f=body?rr(800,1500):1700*Math.pow(2,R()*2),tau=(body?rr(5,9):rr(1.2,4.5))/1000,
+        r=Math.exp(-1/(tau*sr)),a1=2*r*Math.cos(6.283*f/sr),a2=r*r,ex=Math.max(4,Math.round(sr*rr(.0003,.0014))),len=Math.min(tmp.length,Math.round(tau*sr*6)+ex);
+      let y1=0,y2=0,pk=1e-9;for(let n=0;n<len;n++){const x=n<ex?(R()*2-1)*(1-n/ex):0,y=a1*y1-a2*y2+x;y2=y1;y1=y;const v=y*(1-r)*4+x*.35;tmp[n]=v;if(Math.abs(v)>pk)pk=Math.abs(v)}
+      const g=amp*(body?.45:1)/pk;for(let n=0;n<len&&pos+n<N;n++)d[pos+n]+=tmp[n]*g};
+    const step=Math.round(sr*.01);
+    for(let p=0;p<N;p+=step){const dn=D(p/sr);if(R()<(2+70*dn)*.01){            /* 一叢：2–5 聲，間隔數毫秒到數十毫秒 */
+        const a=(.12+.88*R()**3)*(.35+.65*dn),c=1+(R()*4|0);let q=p;for(let k=0;k<c;k++){click(q,a*rr(.35,1));q+=Math.round(sr*rr(.004,.03))}}}
+    let pk=1e-9;for(let k=0;k<N;k++)pk=Math.max(pk,Math.abs(d[k]));for(let k=0;k<N;k++)d[k]*=.9/pk});
+  const rust=[];[[-.55,13],[.55,17]].forEach(([pan,sec])=>{const s=A.createBufferSource();s.buffer=leafBuf(sec);s.loop=true;s.playbackRate.value=rr(.95,1.05);
+    const hp=A.createBiquadFilter();hp.type='highpass';hp.frequency.value=700;hp.Q.value=.5;
+    const lo=A.createBiquadFilter();lo.type='lowpass';lo.frequency.value=8500;lo.Q.value=.5;const g=A.createGain();g.gain.value=.08;const pn=A.createStereoPanner?A.createStereoPanner():null;
+    s.connect(hp).connect(lo).connect(g);if(pn){pn.pan.value=pan;g.connect(pn).connect(master)}else g.connect(master);s.start();rust.push(g)});
   /* 鳥：鳥居後方，遠、柔、帶殘響 */
   const birdBus=A.createGain();birdBus.gain.value=1;const bLP=A.createBiquadFilter();bLP.type='lowpass';bLP.frequency.value=6200;
   const bDry=A.createGain();bDry.gain.value=.55;const bWet=A.createGain();bWet.gain.value=.5;birdBus.connect(bLP);bLP.connect(bDry).connect(master);bLP.connect(bWet).connect(verb);
@@ -738,7 +747,7 @@ function audioTick(){
   AU.skip(n);AU.sched(n+1.5);   /* 分頁切走時不補播，回來後重新留白 */
   const ws=clamp(Math.abs(wind)/45,0,1),br=.5+.5*Math.sin(time*.23)*Math.sin(time*.071);
   AU.wg.gain.setTargetAtTime(.13+.12*br+.12*ws,n,.8);AU.lp.frequency.setTargetAtTime(190+130*br+200*ws,n,.8);
-  AU.rust.forEach((g,i)=>g.gain.setTargetAtTime(.012+.01*(.5+.5*Math.sin(time*(.17+i*.06)+i*2))+.018*br+.05*ws,n,.5));   /* 葉聲跟著風的呼吸起伏 */
+  AU.rust.forEach((g,i)=>g.gain.setTargetAtTime(.035+.025*(.5+.5*Math.sin(time*(.17+i*.06)+i*2))+.045*br+.12*ws,n,.5));   /* 葉聲跟著風的呼吸起伏 */
 }
 
 /* ---------- 介面 ---------- */
