@@ -64,7 +64,7 @@ background:rgba(255,250,240,.86) url("data:image/svg+xml,%3Csvg xmlns='http://ww
 [hidden]{display:none!important}
 @media(max-width:600px){
 .brand span{display:none}.brand{padding:0;width:44px;justify-content:center}
-.card{top:calc(env(safe-area-inset-top,0px) + 74px);padding:18px 20px 20px;background-color:rgba(255,250,240,.78)}
+.card{top:auto;bottom:calc(env(safe-area-inset-bottom,0px) + 94px);padding:16px 20px 18px;background-color:rgba(255,250,240,.8)}
 .to{font-size:14px;margin-bottom:6px!important}
 .from{font-size:14px;margin-top:12px!important}
 .card h1{font-size:27px;margin-bottom:10px!important}
@@ -72,7 +72,7 @@ background:rgba(255,250,240,.86) url("data:image/svg+xml,%3Csvg xmlns='http://ww
 .seal{right:18px;bottom:18px;font-size:13px}
 .scene{flex-direction:column;gap:3px;height:58px;padding:0 14px;font-size:13px;justify-content:center}
 .scene small{display:none}
-.hint{bottom:calc(env(safe-area-inset-bottom,0px) + 96px);font-size:13px}
+.hint{bottom:auto;top:calc(env(safe-area-inset-top,0px) + 74px);font-size:13px}
 .btn.txt span{display:none}.btn.txt{width:44px;padding:0;justify-content:center}
 }
 @media(prefers-reduced-motion:reduce){.card,.card>*{animation:none;opacity:1;transform:none}.hint{animation:none;opacity:.9}#veil{transition:none}}
@@ -122,8 +122,8 @@ background:rgba(255,250,240,.86) url("data:image/svg+xml,%3Csvg xmlns='http://ww
    ============================================================ */
 const ASSETS={
   landscape:{color:'assets/scene.jpg',depth:'assets/depth.png',fg:'assets/fg.png',focus:.71,light:[.2,0],haze:.03,dof:.35,center:[.6,.55]},
-  portrait:{color:'assets/scene-portrait.jpg',depth:'assets/depth-portrait.png',fg:'assets/fg.png',focus:.71,light:[.2,0],haze:.03,dof:.35,center:[.71,.55],
-    fallback:'landscape'}  /* 沒有直式圖時，改用橫式圖並以鳥居為中心裁切 */
+  portrait:{color:'assets/scene-portrait.jpg',depth:'assets/depth-portrait.png',fg:'assets/fg-portrait.png',focus:.68,light:[.5,0],haze:.03,dof:.35,center:[.5,.55],
+    fallback:'landscape',fallbackCenter:[.71,.55]}  /* 沒有直式圖時，改用橫式圖，以參道＋右側鳥居柱構圖 */
 };
 
 const cv=document.getElementById('scene');
@@ -422,7 +422,7 @@ let orient='';
 async function plates(){
   const o=H>W*1.05?'portrait':'landscape';if(o===orient)return;orient=o;
   let A=ASSETS[o],img=await loadImg(A.color);
-  if(!img&&A.fallback){img=await loadImg(ASSETS[A.fallback].color);if(img)A={...ASSETS[A.fallback],center:A.center}}
+  if(!img&&A.fallback){img=await loadImg(ASSETS[A.fallback].color);if(img)A={...ASSETS[A.fallback],center:A.fallbackCenter}}
   if(img){
     const dimg=await loadImg(A.depth),fimg=await loadImg(A.fg);
     usePlates({color:img,depth:dimg||fakeDepth(img.width,img.height,A),fg:fimg,focus:A.focus,light:A.light,haze:A.haze,dof:A.dof,center:A.center});
