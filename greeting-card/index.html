@@ -390,10 +390,9 @@ const HDR='#ifdef GL_FRAGMENT_PRECISION_HIGH\nprecision highp float;\n#else\npre
 const NOISE='float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1.,0.)),f.x),mix(h(i+vec2(0.,1.)),h(i+vec2(1.,1.)),f.x),f.y);}float h1(float x){return fract(sin(x*127.1)*43758.5453);}float vn1(float x){float i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(h1(i),h1(i+1.),f);}';
 const VS_S='attribute vec2 aP;varying vec2 vUv;void main(){vUv=vec2(aP.x*.5+.5,.5-aP.y*.5);gl_Position=vec4(aP,0.,1.);}';
 const FS_S=HDR+NOISE+`
-uniform sampler2D uC,uB,uD,uF,uG,uW,uR;uniform vec2 uL1s,uL2s,uRK;uniform float uSA;uniform vec4 uMap;uniform vec2 uOff,uLight,uRes,uCtr;uniform float uFocus,uTime,uHasF,uHaze,uAsp,uDof,uZ,uGX;uniform vec2 uHB[16];varying vec2 vUv;
+uniform sampler2D uC,uB,uD,uF,uG,uW,uR;uniform vec2 uL1s,uL2s,uRK;uniform float uSA;uniform vec4 uMap;uniform vec2 uOff,uLight,uRes,uCtr;uniform float uFocus,uTime,uHasF,uHaze,uAsp,uDof,uZ;uniform vec2 uZB[5];varying vec2 vUv;
 vec2 warp(vec2 u,float d){return u-(uOff+(u-uCtr)*uZ)*(d-uFocus);}
-/* 樹枝彎曲量：越遠離風吹來的位置，反應越晚，形成一道掃過樹梢的風 */
-vec2 bendAt(float x){float dl=clamp(abs(x-uGX)*1.4,0.,1.45)/.1;vec2 s=vec2(0.);for(int i=0;i<16;i++){s+=uHB[i]*max(0.,1.-abs(float(i)-dl));}return s;}
+float satB(vec2 q){vec3 t=texture2D(uB,q).rgb;return max(t.r,max(t.g,t.b))-min(t.r,min(t.g,t.b));}
 void main(){
   vec2 uv=vUv*uMap.xy+uMap.zw;
   /* 用柔化的深度計算位移，避免物體邊緣出現撕裂與波紋 */
@@ -402,17 +401,15 @@ void main(){
   w=texture2D(uW,p).r;p=warp(uv,w);
   float d=texture2D(uD,p).r;
   vec3 c=texture2D(uC,p).rgb;
-  /* 樹枝隨風擺動：只作用在飽和的楓葉區（用模糊圖判斷，邊緣較柔），石造鳥居與參道不動
-     大枝：被風推彎、慢慢回彈；細枝：一叢叢各自晃動；越高、越近的枝葉動得越多 */
-  vec3 bl=texture2D(uB,p).rgb;
-  float sat=max(bl.r,max(bl.g,bl.b))-min(bl.r,min(bl.g,bl.b));
-  float sway=smoothstep(.18,.42,sat)*(1.-smoothstep(.52,.8,vUv.y));
-  vec2 BN=bendAt(vUv.x);
-  float amp=sway*(.45+.55*(1.-smoothstep(0.,.7,vUv.y)))*(.35+.65*d);
-  vec2 nz=vec2(vn(p*vec2(5.,4.)+vec2(uTime*.5,0.))-.5,vn(p*vec2(4.,5.)+vec2(3.,uTime*.4))-.5);
-  vec2 dp=vec2(vn(p*vec2(38.,30.)+vec2(uTime*.55,uTime*.2))-.5,vn(p*vec2(30.,38.)+vec2(9.,uTime*.45))-.5);
-  dp+=vec2(sin(uTime*.8+p.y*9.),0.)*.35;
-  vec2 D=amp*(vec2(BN.x,abs(BN.x)*.2)*.011+nz*BN.y*.012+vec2(BN.y*.003,0.))+dp*.0022*sway*(.6+.4*sin(uTime*.33)+abs(BN.y)*1.5);
+  /* 樹枝隨風擺動：像真的樹一樣「整叢」擺，不做逐像素的扭曲（那會像水波）
+     畫面分成左、中、右三叢樹，每叢繞著下方的支點做小角度旋轉，內部紋理保持完整；
+     越高（離支點越遠）、越近的枝葉擺得越多；遮罩大範圍柔化，讓樹冠裡的枝幹和葉子一起動 */
+  float sm=(satB(p)*2.+satB(p+vec2(.018,0.))+satB(p-vec2(.018,0.))+satB(p+vec2(0.,.018))+satB(p-vec2(0.,.018)))/6.;
+  float sway=smoothstep(.1,.3,sm)*(1.-smoothstep(.5,.8,vUv.y));
+  float wl=1.-smoothstep(.2,.45,vUv.x),wr=smoothstep(.55,.8,vUv.x),wm=1.-wl-wr;
+  vec2 Z=uZB[0]*wl+uZB[1]*wm+uZB[2]*wr;float px=.15*wl+.5*wm+.85*wr;
+  float th=(Z.x*.0095+Z.y*.0045*(.75+.25*sin(vUv.x*3.1+1.)*sin(vUv.y*2.3+.5)))*(.45+.55*d);
+  vec2 D=sway*th*vec2(clamp(1.05-vUv.y,0.,1.05),(vUv.x-px)*.5);
   vec3 b2=texture2D(uB,p+D).rgb;   /* 位移後若取到石頭或天空，收回位移，鳥居邊緣不會被拖動 */
   p+=D*smoothstep(.12,.34,max(b2.r,max(b2.g,b2.b))-min(b2.r,min(b2.g,b2.b)));
   c=texture2D(uC,p).rgb;vec3 b=texture2D(uB,p).rgb;
@@ -438,9 +435,10 @@ void main(){
   c+=vec3(1.,.9,.74)*exp(-dot(h2,h2)*26.)*.1*br;
   for(int i=0;i<3;i++){float fi=float(i);vec2 gp=uL1s+(vec2(.5)-uL1s)*(1.35+fi*.42);float gr=.035+fi*.03;
     float gd=length((vUv-gp)*vec2(uSA,1.));c+=mix(vec3(1.,.7,.4),vec3(.75,.9,1.),fi*.5)*smoothstep(gr,gr*.55,gd)*(.022-fi*.005)*br;}
-  /* 最前景的楓枝離鏡頭最近，擺幅最大 */
-  vec2 BF=bendAt(vUv.x);
-  vec2 fd=vec2(BF.x*.011,abs(BF.x)*.004)+vec2(BF.y*.006,BF.y*.003)*(.6+.4*sin(vUv.y*5.+uTime*.7));
+  /* 最前景的楓枝從畫面上緣垂下，像垂枝一樣繞著上方的支點擺動，離鏡頭最近所以擺幅最大 */
+  float fl=1.-smoothstep(.3,.7,vUv.x);vec2 ZF=uZB[3]*fl+uZB[4]*(1.-fl);float fx=mix(.8,.2,fl);
+  float tf=ZF.x*.014+ZF.y*.007;
+  vec2 fd=tf*vec2(clamp(vUv.y+.15,0.,1.2),-(vUv.x-fx)*.4);
   vec4 f=texture2D(uF,warp(uv,1.3)+fd);c=mix(c,f.rgb,f.a*uHasF);
   vec2 q=vUv-.5;c*=1.-dot(q,q)*.45;
   c+=(h(vUv*uRes+fract(uTime)*91.)-.5)*.028;
@@ -560,7 +558,13 @@ function floorAt(x,y){return DEP?DEP.f[dIdx(x,y)]:0}
 /* ---------- 落葉、光點 ---------- */
 const cam={x:0,y:0,tx:0,ty:0},ptr={x:-999,y:-999,vx:0,vy:0,t:0,active:false};
 /* 樹枝的彈性：大枝（慢、回彈）與細枝（快、晃動）兩組阻尼彈簧，被風推動 */
-const BR={a:0,va:0,b:0,vb:0,hist:new Float32Array(32),acc:0,gx:0,gt:-99};
+const BR={a:0,va:0,b:0,vb:0,hist:new Float32Array(32),acc:0,gx:0,gt:-99,zb:new Float32Array(10)};
+/* 每叢樹依它離風來處的距離，讀取稍早的彎曲量：風一叢一叢地吹過去，但每叢內部是一起動的 */
+const ZONES=[[.15,1,1],[.5,.85,-1],[.85,1.1,1],[.25,1,-1],[.75,.9,1]];
+function zoneBends(){const H=BR.hist,live=[BR.a,BR.b];
+  const at=(dl,c)=>{if(dl<=BR.acc)return BR.acc>0?live[c]+(H[c]-live[c])*dl/BR.acc:live[c];   /* 現在值與最近一筆紀錄之間平滑內插 */
+    const x=Math.min(15,(dl-BR.acc)/.1),i=Math.floor(x),f=x-i,j=Math.min(15,i+1);return H[2*i+c]*(1-f)+H[2*j+c]*f};
+  ZONES.forEach(([zx,g,sg],k)=>{const dl=clamp(Math.abs(zx-BR.gx)*1.4,0,1.45);BR.zb[2*k]=at(dl,0)*g;BR.zb[2*k+1]=at(dl,1)*g*sg})}
 let wind=0,gustV=0,time=0,leaves=[],dust=[],boke=[],spawnAcc=0;
 const MAXQ=900,LB=new Float32Array(MAXQ*6*10);let nv=0;
 const OFFK=[.025,.014];let ZM=0;
@@ -682,7 +686,7 @@ function render(){
   bind(U.uR,RT.t,6);gl.uniform2fv(U.uL1s,L1);gl.uniform2fv(U.uL2s,L2);gl.uniform2fv(U.uRK,PL.rays||[5.,.45]);gl.uniform1f(U.uSA,W/H);
   bind(U.uC,TX.C,0);bind(U.uB,TX.B,1);bind(U.uD,TX.D,2);bind(U.uF,TX.F,3);bind(U.uG,TX.G,4);bind(U.uW,TX.W,5);
   const ctr=[MAP[2]+MAP[0]*.5,MAP[3]+MAP[1]*.5];gl.uniform4fv(U.uMap,MAP);gl.uniform2f(U.uOff,o[0],o[1]);gl.uniform2fv(U.uCtr,ctr);gl.uniform1f(U.uZ,ZM);gl.uniform2fv(U.uLight,PL.light);gl.uniform2f(U.uRes,cv.width,cv.height);
-  gl.uniform2fv(U['uHB[0]'],BR.hist);gl.uniform1f(U.uGX,BR.gx);gl.uniform1f(U.uFocus,PL.focus);gl.uniform1f(U.uTime,time);gl.uniform1f(U.uHasF,PL.hasF);gl.uniform1f(U.uHaze,PL.haze);gl.uniform1f(U.uAsp,PL.w/PL.h);gl.uniform1f(U.uDof,PL.dof);
+  zoneBends();gl.uniform2fv(U['uZB[0]'],BR.zb);gl.uniform1f(U.uFocus,PL.focus);gl.uniform1f(U.uTime,time);gl.uniform1f(U.uHasF,PL.hasF);gl.uniform1f(U.uHaze,PL.haze);gl.uniform1f(U.uAsp,PL.w/PL.h);gl.uniform1f(U.uDof,PL.dof);
   gl.drawArrays(gl.TRIANGLES,0,6);gl.disableVertexAttribArray(ap);
   buildQuads();if(!nv)return;
   gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.useProgram(LP);gl.bindBuffer(gl.ARRAY_BUFFER,lb);gl.bufferSubData(gl.ARRAY_BUFFER,0,LB.subarray(0,nv*10));
