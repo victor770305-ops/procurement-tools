@@ -707,22 +707,26 @@ function buildAudio(A){
     hiyo:(t,k,a,p)=>{tone(t,.3,[2600,3200,3500,3350].map(f=>f*k),a,p,birdBus);tone(t+.36,.24,[3400,3000,2500].map(f=>f*k),a*.85,p,birdBus);return .62},
     chi:(t,k,a,p)=>{let x=0;const n=3+(R()*2|0);for(let i=0;i<n;i++){tone(t+x,.065,[5000,6100,5500].map(f=>f*k),a*.7,p,birdBus,.06);x+=rr(.1,.13)}return x},
     tsee:(t,k,a,p)=>{tone(t,.2,[6100,6800,6300,7000,6500].map(f=>f*k),a*.55,p,birdBus,.04);tone(t+.27,.17,[6300,7100,6600,6900].map(f=>f*k),a*.5,p,birdBus,.04);return .45}};
-  function birds(t){const kind=['hiyo','hiyo','chi','tsee'][R()*4|0],k=rr(.94,1.06),pan=rr(-.3,.3),n=2+(R()<.5?1:0);let x=0;
-    for(let i=0;i<n;i++){x+=BIRDS[kind](t+x,k*rr(.98,1.02),rr(.07,.1)*(i?rr(.75,1):1),pan);if(i<n-1)x+=rr(.7,1.5)}return x}
+  const KINDS=['hiyo','hiyo','chi','tsee'];
+  function bird(t,kind,pan,n){const k=rr(.94,1.06);let x=0;
+    for(let i=0;i<n;i++){x+=BIRDS[kind](t+x,k*rr(.98,1.02),rr(.07,.1)*(i?rr(.75,1):1),pan);if(i<n-1)x+=rr(.5,1.2)}return x}
+  function birds(t){const kind=KINDS[R()*4|0],pan=rr(-.3,.3);let x=bird(t,kind,pan,3+(R()*3|0));
+    if(R()<.45){const k2=KINDS.filter(q=>q!==kind)[R()*2|0];x+=rr(.6,1.6);x+=bird(t+x,k2,clamp(-pan+rr(-.15,.15),-.4,.4),2+(R()*2|0))}   /* 另一隻回應 */
+    return x}
   /* 蟲鳴：鈴蟲「鈴——」或蟋蟀「咕嚕咕嚕」 */
   function bugs(t){const pan=(R()<.5?-1:1)*rr(.45,.75),f=rr(4200,4700);let x=0;
-    if(R()<.55){const n=3+(R()*3|0);for(let i=0;i<n;i++){const d=rr(.4,.7),o=A.createOscillator(),am=A.createGain(),lfo=A.createOscillator(),lg=A.createGain(),env=A.createGain();
+    if(R()<.55){const n=6+(R()*6|0);for(let i=0;i<n;i++){const d=rr(.4,.7),o=A.createOscillator(),am=A.createGain(),lfo=A.createOscillator(),lg=A.createGain(),env=A.createGain();
         o.frequency.setValueAtTime(f,t+x);o.frequency.linearRampToValueAtTime(f*.985,t+x+d);lfo.type='square';lfo.frequency.value=rr(36,44);lg.gain.value=.5;am.gain.value=.5;lfo.connect(lg).connect(am.gain);
         env.gain.setValueAtTime(0,t+x);env.gain.linearRampToValueAtTime(.03,t+x+.05);env.gain.setValueAtTime(.03,t+x+d-.12);env.gain.linearRampToValueAtTime(0,t+x+d);
         o.connect(am).connect(env);panTo(env,pan,bugBus);o.start(t+x);lfo.start(t+x);o.stop(t+x+d+.02);lfo.stop(t+x+d+.02);x+=d+rr(.25,.5)}}
-    else{const n=3+(R()*3|0);for(let i=0;i<n;i++){const pulses=4+(R()*3|0);for(let q=0;q<pulses;q++)tone(t+x+q*.045,.03,[f*.92,f*.95,f*.93],.026*(1-q*.08),pan,bugBus,.05);x+=pulses*.045+rr(.35,.7)}}
+    else{const n=6+(R()*5|0);for(let i=0;i<n;i++){const pulses=4+(R()*3|0);for(let q=0;q<pulses;q++)tone(t+x+q*.045,.03,[f*.92,f*.95,f*.93],.026*(1-q*.08),pan,bugBus,.05);x+=pulses*.045+rr(.35,.7)}}
     return x}
   /* 導演：事件之間一定留白 */
-  let nextAt=A.currentTime+rr(5,9),last='',streak=0;
+  let nextAt=A.currentTime+rr(2,4),last='',streak=0;
   function sched(until){while(nextAt<until){let kind=R()<.55?'birds':'bugs';if(kind===last&&streak>=2)kind=kind==='birds'?'bugs':'birds';
-      streak=kind===last?streak+1:1;last=kind;const dur=kind==='birds'?birds(nextAt):bugs(nextAt);nextAt+=dur+rr(7,15)}}
+      streak=kind===last?streak+1:1;last=kind;const dur=kind==='birds'?birds(nextAt):bugs(nextAt);nextAt+=dur+rr(3,7)}}
   wind.start();
-  return{A,master,lp,wg,rust,sched,skip:t=>{if(nextAt<t)nextAt=t+rr(4,8)}};
+  return{A,master,lp,wg,rust,sched,skip:t=>{if(nextAt<t)nextAt=t+rr(2,4)}};
 }
 function initAudio(){AU=buildAudio(new(window.AudioContext||window.webkitAudioContext)())}
 function audioTick(){
