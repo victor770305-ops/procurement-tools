@@ -138,8 +138,8 @@ opacity:0;animation:fade 1.6s ease .5s forwards;transition:width .6s cubic-bezie
    depth：白 = 近，黑 = 遠。focus：對焦深度。light：光源位置（圖片座標 0–1）。
    ============================================================ */
 const ASSETS={
-  landscape:{color:'assets/scene.jpg',depth:'assets/depth.png',fg:'assets/fg.png',focus:.71,light:[.2,0],haze:.03,dof:.35,center:[.6,.55]},
-  portrait:{color:'assets/scene-portrait.jpg',depth:'assets/depth-portrait.png',fg:'assets/fg-portrait.png',focus:.68,light:[.5,0],haze:.03,dof:.35,center:[.5,.55],
+  landscape:{color:'assets/scene.jpg',depth:'assets/depth.png',fg:'assets/fg.png',focus:.71,light:[.2,0],glow:[.655,.6],haze:.03,dof:.35,center:[.6,.55]},
+  portrait:{color:'assets/scene-portrait.jpg',depth:'assets/depth-portrait.png',fg:'assets/fg-portrait.png',focus:.68,light:[.5,0],glow:[.5,.6],rays:[7,.5],haze:.03,dof:.35,center:[.5,.55],
     fallback:'landscape',fallbackCenter:[.71,.55]}  /* 沒有直式圖時，改用橫式圖，以參道＋右側鳥居柱構圖 */
 };
 
@@ -224,6 +224,7 @@ function makeAtlas(){
   FALL.forEach((h,i)=>[0,1,2].forEach(m=>{g.save();g.translate(i*128+64,m*128+64);richLeaf(g,RAMPS[h],m);g.restore()}));
   g.save();g.translate(64,3*128+64);g.scale(1,.42);let r=g.createRadialGradient(0,0,0,0,0,58);r.addColorStop(0,'rgba(50,20,6,.55)');r.addColorStop(1,'rgba(50,20,6,0)');g.fillStyle=r;g.fillRect(-64,-64,128,128);g.restore();
   g.save();g.translate(192,3*128+64);r=g.createRadialGradient(0,0,0,0,0,60);r.addColorStop(0,'rgba(255,244,214,1)');r.addColorStop(.25,'rgba(255,214,150,.5)');r.addColorStop(1,'rgba(255,190,120,0)');g.fillStyle=r;g.fillRect(-64,-64,128,128);g.restore();
+  g.save();g.translate(320,3*128+64);r=g.createRadialGradient(0,0,0,0,0,60);r.addColorStop(0,'rgba(255,236,200,.32)');r.addColorStop(.72,'rgba(255,230,190,.42)');r.addColorStop(.86,'rgba(255,240,215,.75)');r.addColorStop(.93,'rgba(255,236,205,.35)');r.addColorStop(1,'rgba(255,230,200,0)');g.fillStyle=r;g.fillRect(-64,-64,128,128);g.restore();
   return A;
 }
 
@@ -365,7 +366,7 @@ function paint(PW,PH){
     for(const[x,y]of cls)for(let i=0;i<14;i++){const sx=PX(x+rr(-.12,.12),fz),sy=PY(y+rr(-.1,.08),fz);st(fgc,AT[hue][Math.round(rr(.45,1)*(CL-1))],sx,sy,V.f*.1/fz*rr(.7,1.2),R()*TAU,rr(.5,1),1,1)}
     fgc.setTransform(1,0,0,1,0,0);fgc.globalAlpha=1;
   }
-  return{color:col,depth:dep,fg:blurC(fg,PW/260),focus:DV(7.2),light:[LX/PW,LY/PH],haze:.13,center:[V.vx/PW,.55],proc:true};
+  return{color:col,depth:dep,fg:blurC(fg,PW/260),focus:DV(7.2),light:[LX/PW,LY/PH],glow:[V.vx/PW,(V.hz-PH*.02)/PH],haze:.13,center:[V.vx/PW,.55],proc:true};
 }
 
 /* ============================================================
@@ -376,7 +377,7 @@ const HDR='#ifdef GL_FRAGMENT_PRECISION_HIGH\nprecision highp float;\n#else\npre
 const NOISE='float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1.,0.)),f.x),mix(h(i+vec2(0.,1.)),h(i+vec2(1.,1.)),f.x),f.y);}float h1(float x){return fract(sin(x*127.1)*43758.5453);}float vn1(float x){float i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(h1(i),h1(i+1.),f);}';
 const VS_S='attribute vec2 aP;varying vec2 vUv;void main(){vUv=vec2(aP.x*.5+.5,.5-aP.y*.5);gl_Position=vec4(aP,0.,1.);}';
 const FS_S=HDR+NOISE+`
-uniform sampler2D uC,uB,uD,uF,uG,uW;uniform vec4 uMap;uniform vec2 uOff,uLight,uRes,uCtr;uniform float uFocus,uTime,uHasF,uHaze,uAsp,uDof,uZ;varying vec2 vUv;
+uniform sampler2D uC,uB,uD,uF,uG,uW,uR;uniform vec2 uL1s,uL2s,uRK;uniform float uSA;uniform vec4 uMap;uniform vec2 uOff,uLight,uRes,uCtr;uniform float uFocus,uTime,uHasF,uHaze,uAsp,uDof,uZ;varying vec2 vUv;
 vec2 warp(vec2 u,float d){return u-(uOff+(u-uCtr)*uZ)*(d-uFocus);}
 void main(){
   vec2 uv=vUv*uMap.xy+uMap.zw;
@@ -404,17 +405,39 @@ void main(){
   float m=vn(p*vec2(2.6,5.)+vec2(uTime*.022,uTime*.004))*.65+vn(p*vec2(6.,10.)-vec2(uTime*.017,-uTime*.008))*.35;
   float band=smoothstep(.02,.18,d)*(1.-smoothstep(.4,.8,d));
   c=mix(c,vec3(1.,.9,.76)*(.92+.25*exp(-r*2.2)),band*smoothstep(.35,.85,m)*.24);
-  float ray=vn1(a*16.+uTime*.05)*vn1(a*41.-uTime*.035);
-  c+=vec3(1.,.86,.62)*ray*ray*smoothstep(.04,.45,r)*(1.-smoothstep(.45,1.5,r))*.17*(1.-d*.7)*br;
   c+=texture2D(uG,p).rgb*.38*br;
+  /* 光束（螢幕混合，不會過曝） */
+  vec2 RG=texture2D(uR,vec2(vUv.x,1.-vUv.y)).rg;
+  vec3 rayc=(vec3(1.,.82,.55)*pow(RG.r,1.5)*uRK.x+vec3(1.,.88,.68)*RG.g*uRK.y)*br*(1.-.45*smoothstep(.86,1.,d));
+  c+=rayc*(1.-c*.55);
+  /* 光暈：光源周圍的柔光、參道盡頭的光、淡淡的鏡頭光斑 */
+  vec2 h1=(vUv-uL1s)*vec2(uSA,1.),h2=(vUv-uL2s)*vec2(uSA,1.);
+  c+=vec3(1.,.86,.62)*(exp(-dot(h1,h1)*7.)*.2+exp(-length(h1)*2.4)*.07)*br;
+  c+=vec3(1.,.9,.74)*exp(-dot(h2,h2)*26.)*.1*br;
+  for(int i=0;i<3;i++){float fi=float(i);vec2 gp=uL1s+(vec2(.5)-uL1s)*(1.35+fi*.42);float gr=.035+fi*.03;
+    float gd=length((vUv-gp)*vec2(uSA,1.));c+=mix(vec3(1.,.7,.4),vec3(.75,.9,1.),fi*.5)*smoothstep(gr,gr*.55,gd)*(.022-fi*.005)*br;}
   vec4 f=texture2D(uF,warp(uv,1.3));c=mix(c,f.rgb,f.a*uHasF);
   vec2 q=vUv-.5;c*=1.-dot(q,q)*.45;
   c+=(h(vUv*uRes+fract(uTime)*91.)-.5)*.028;
   gl_FragColor=vec4(c,1.);
 }`;
+/* 光束：從每個像素往光源方向取樣透光遮罩並累加（放射狀模糊），樹幹與樹葉擋住的地方自然形成暗縫 */
+const FS_R=HDR+NOISE+`
+uniform sampler2D uM,uN;uniform vec4 uMap;uniform vec2 uL1,uL2,uOffF;uniform float uTime,uSA;varying vec2 vUv;
+float beam(vec2 v,vec2 L,float k){vec2 q=(v-L)*vec2(uSA,1.);float an=atan(q.y,q.x);float b=vn1(an*k+uTime*.04)*.7+vn1(an*k*2.3-uTime*.07+3.)*.3;return .1+2.8*b*b*b;}
+float msk(vec2 s){vec2 u=s*uMap.xy+uMap.zw-uOffF;float inb=step(0.,u.x)*step(u.x,1.)*step(0.,u.y)*step(u.y,1.);
+  float n=texture2D(uN,u*vec2(.75,.55)+vec2(uTime*.0035,uTime*.0012)).r*.55+texture2D(uN,u*vec2(.22,.16)-vec2(uTime*.0011,0.)).r*.45;
+  return texture2D(uM,u).r*inb*(.1+1.9*n*n*n);}
+void main(){
+  float a=0.,b=0.,dc=1.;vec2 t=vUv,dl=(vUv-uL1)*(1./40.);
+  for(int i=0;i<40;i++){t-=dl;a+=msk(t)*dc;dc*=.988;}
+  dc=1.;t=vUv;dl=(vUv-uL2)*(.6/20.);
+  for(int i=0;i<20;i++){t-=dl;b+=msk(t)*dc;dc*=.91;}
+  gl_FragColor=vec4(a/26.*beam(vUv,uL1,24.),b/9.2*beam(vUv,uL2,15.),0.,1.);
+}`;
 const VS_L='attribute vec2 aP,aT,aS;attribute vec4 aA;varying vec2 vT,vS;varying vec4 vA;void main(){vT=aT;vA=aA;vS=aS;gl_Position=vec4(aP,0.,1.);}';
 const FS_L=HDR+`
-uniform sampler2D uA,uD,uF,uB,uW;uniform vec4 uMap;uniform vec2 uOff,uCtr;uniform float uFocus,uHasF,uZ;varying vec2 vT,vS;varying vec4 vA;
+uniform sampler2D uA,uD,uF,uB,uW,uR;uniform vec4 uMap;uniform vec2 uOff,uCtr;uniform float uFocus,uHasF,uZ;varying vec2 vT,vS;varying vec4 vA;
 vec2 warp(vec2 u,float d){return u-(uOff+(u-uCtr)*uZ)*(d-uFocus);}
 void main(){
   vec2 suv=vS*uMap.xy+uMap.zw;
@@ -426,10 +449,14 @@ void main(){
   /* 依所在位置的明暗上色：落在樹蔭裡較暗，陽光下較亮 */
   vec3 env=texture2D(uB,wp).rgb;float sh=clamp(dot(env,vec3(.3,.59,.11))*1.75,.42,1.2);
   c.rgb*=mix(1.,sh,mix(.3,1.,gnd))*mix(vec3(1.),normalize(env+.05)*1.6,.12*gnd);
-  gl_FragColor=vec4(c.rgb,c.a*(1.-add))*vA.x*occ;
+  vec2 RG=texture2D(uR,vec2(vS.x,1.-vS.y)).rg;float ray=RG.r+RG.g*.6;
+  c.rgb+=c.a*vec3(1.,.78,.5)*ray*.55*(1.-add);
+  float dust=step(vA.y,-1.5)*(1.-step(vA.y,-2.5)),bok=step(vA.y,-2.5);
+  float g=mix(1.,clamp(.04+ray*4.5,0.,1.8),dust);g=mix(g,.3+ray*2.2,bok);
+  gl_FragColor=vec4(c.rgb,c.a*(1.-add))*vA.x*occ*g;
 }`;
 
-let W=0,H=0,DPR=1,PL=null,TX={},SP,LP,qb,lb,DEP=null;
+let W=0,H=0,DPR=1,PL=null,TX={},SP,LP,RP,qb,lb,DEP=null,RT=null;
 function shd(t,s){const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(o));return o}
 function prog(v,f){const p=gl.createProgram();gl.attachShader(p,shd(gl.VERTEX_SHADER,v));gl.attachShader(p,shd(gl.FRAGMENT_SHADER,f));gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(p));
   const u={};const n=gl.getProgramParameter(p,gl.ACTIVE_UNIFORMS);for(let i=0;i<n;i++){const a=gl.getActiveUniform(p,i);u[a.name]=gl.getUniformLocation(p,a.name)}p.u=u;return p}
@@ -444,6 +471,11 @@ function usePlates(P){
   const d=mk(w,h);d.getContext('2d').drawImage(P.depth,0,0,w,h);
   const bl=blurC(c,w/170),dd=blurC(d,w/500),dw=blurC(blurC(d,w/160),w/160);
   const bw=Math.round(w/4),bh=Math.round(h/4),bc=mk(bw,bh),bg=bc.getContext('2d');bg.drawImage(c,0,0,bw,bh);
+  /* 透光遮罩：又亮又遠的地方＝樹葉間透出的天光、參道盡頭的光 */
+  const mw=Math.round(w/2),mh=Math.round(h/2),mc=mk(mw,mh),mg=mc.getContext('2d'),cc=mk(mw,mh),ccg=cc.getContext('2d');ccg.drawImage(c,0,0,mw,mh);mg.drawImage(dd,0,0,mw,mh);
+  const md=mg.getImageData(0,0,mw,mh),cd=ccg.getImageData(0,0,mw,mh).data;
+  for(let i=0;i<cd.length;i+=4){const l=(.3*cd[i]+.59*cd[i+1]+.11*cd[i+2])/255,k=sstep(.6,.96,l)*Math.pow(1-md.data[i]/255,1.1)*255;md.data[i]=md.data[i+1]=md.data[i+2]=k;md.data[i+3]=255}
+  mg.putImageData(md,0,0);const rayMask=blurC(mc,mw/500);
   const im=bg.getImageData(0,0,bw,bh),px=im.data;
   for(let i=0;i<px.length;i+=4){const l=(.3*px[i]+.59*px[i+1]+.11*px[i+2])/255,k=Math.pow(clamp((l-.74)/.26,0,1),1.6);px[i]*=k;px[i+1]*=k;px[i+2]*=k;px[i+3]=255}
   bg.putImageData(im,0,0);const bloom=blurC(blurC(bc,bw/60),bw/30);
@@ -453,9 +485,9 @@ function usePlates(P){
   const K=Math.max(2,Math.round(shh/60)),T=.0035*K;
   for(let y=Math.max(K,Math.round(shh*.5));y<shh-K;y++)for(let x=0;x<sw;x++){const i=y*sw+x,g1=DEP.a[i]-DEP.a[i-K*sw],g2=DEP.a[i+K*sw]-DEP.a[i];DEP.f[i]=g1>T&&g2>T&&g1<.3&&g2<.3?1:0}
   for(let x=0;x<sw;x++)for(let y=shh-K;y<shh;y++)DEP.f[y*sw+x]=DEP.f[(shh-K-1)*sw+x];
-  for(const k in TX)if(TX[k]&&k!=='A')gl.deleteTexture(TX[k]);
-  TX.C=tex(c);TX.B=tex(bl);TX.D=tex(dd);TX.W=tex(dw);TX.G=tex(bloom);TX.F=tex(P.fg||mk(2,2));
-  PL={w,h,focus:P.focus,light:P.light,haze:P.haze,dof:P.dof??.92,center:P.center,hasF:P.fg?1:0,proc:!!P.proc};
+  for(const k in TX)if(TX[k]&&k!=='A'&&k!=='N')gl.deleteTexture(TX[k]);
+  TX.C=tex(c);TX.B=tex(bl);TX.D=tex(dd);TX.W=tex(dw);TX.R=tex(rayMask);TX.G=tex(bloom);TX.F=tex(P.fg||mk(2,2));
+  PL={w,h,focus:P.focus,light:P.light,glow:P.glow||P.center,rays:P.rays,haze:P.haze,dof:P.dof??.92,center:P.center,hasF:P.fg?1:0,proc:!!P.proc};
 }
 const loadImg=src=>new Promise(r=>{const i=new Image();i.onload=()=>r(i);i.onerror=()=>r(null);i.src=src});
 let orient='';
@@ -465,7 +497,7 @@ async function plates(){
   if(!img&&A.fallback){img=await loadImg(ASSETS[A.fallback].color);if(img)A={...ASSETS[A.fallback],center:A.fallbackCenter}}
   if(img){
     const dimg=await loadImg(A.depth),fimg=await loadImg(A.fg);
-    usePlates({color:img,depth:dimg||fakeDepth(img.width,img.height,A),fg:fimg,focus:A.focus,light:A.light,haze:A.haze,dof:A.dof,center:A.center});
+    usePlates({color:img,depth:dimg||fakeDepth(img.width,img.height,A),fg:fimg,focus:A.focus,light:A.light,glow:A.glow,rays:A.rays,haze:A.haze,dof:A.dof,center:A.center});
   }else{
     const L=clamp(Math.max(W,H)*Math.min(devicePixelRatio||1,2),1200,1900),pw=o==='portrait'?Math.round(L*2/3):L,ph=o==='portrait'?L:Math.round(L*2/3);
     usePlates(paint(pw,ph));
@@ -490,6 +522,11 @@ function setMap(){
 function resize(){
   W=innerWidth;H=innerHeight;DPR=Math.min(devicePixelRatio||1,2,Math.sqrt(3.4e6/(W*H)));
   cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR);gl.viewport(0,0,cv.width,cv.height);setMap();
+  /* 光束用的低解析度畫布（1/3 尺寸，光束本來就柔和） */
+  if(!RT)RT={t:gl.createTexture(),f:gl.createFramebuffer()};const rs=W<720?3:2.6;RT.w=Math.max(64,Math.round(W/rs));RT.h=Math.max(64,Math.round(H/rs));
+  gl.bindTexture(gl.TEXTURE_2D,RT.t);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,RT.w,RT.h,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+  gl.bindFramebuffer(gl.FRAMEBUFFER,RT.f);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,RT.t,0);gl.bindFramebuffer(gl.FRAMEBUFFER,null);
 }
 function dIdx(x,y){const u=x/W*MAP[0]+MAP[2],v=y/H*MAP[1]+MAP[3];return clamp(Math.floor(v*DEP.h),0,DEP.h-1)*DEP.w+clamp(Math.floor(u*DEP.w),0,DEP.w-1)}
 function depthAt(x,y){return DEP?DEP.a[dIdx(x,y)]:0}
@@ -497,7 +534,7 @@ function floorAt(x,y){return DEP?DEP.f[dIdx(x,y)]:0}
 
 /* ---------- 落葉、光點 ---------- */
 const cam={x:0,y:0,tx:0,ty:0},ptr={x:-999,y:-999,vx:0,vy:0,t:0,active:false};
-let wind=0,gustV=0,time=0,leaves=[],motes=[],spawnAcc=0;
+let wind=0,gustV=0,time=0,leaves=[],dust=[],boke=[],spawnAcc=0;
 const MAXQ=900,LB=new Float32Array(MAXQ*6*10);let nv=0;
 const OFFK=[.025,.014];let ZM=0;
 const offUV=()=>[cam.x*OFFK[0],cam.y*OFFK[1]];
@@ -528,6 +565,7 @@ function gust(x,y){
   for(const L of leaves){const s=shift(L.d,L.x,L.y),dx=L.x+s[0]-x,dy=L.y+s[1]-y,d=Math.hypot(dx,dy)||1;
     if(L.st){if(d<Rr*1.1&&Math.random()<.8){const f=1-d/(Rr*1.1),sc=.3+L.d;L.st=0;L.t=0;L.a=Math.max(L.a,.6);L.y-=2;L.vy=-rand(70,150)*f*sc;L.vx=(dx/d*.6+(x<W*.5?1:-1))*rand(60,130)*f*sc;L.wrx=rand(2,5)*(Math.random()<.5?-1:1);L.gy=H+99}continue}
     if(d<Rr){const f=(1-d/Rr)**2;L.vx+=dx/d*f*300*(.3+L.d);L.vy+=dy/d*f*160*(.3+L.d)-f*110*(.3+L.d);L.wrx*=1+f*2}}
+  for(const m of dust){const dx=m.x-x,dy=m.y-y,d=Math.hypot(dx,dy)||1;if(d<Rr){const f=(1-d/Rr)**2;m.vx+=(dx/d*.7-dy/d*.5)*f*160;m.vy+=(dy/d*.7+dx/d*.5)*f*120-f*40}}
   const n=RM?3:Math.round(rand(6,10));for(let i=0;i<n;i++){const L=newLeaf(false);L.y=rand(-40,H*.15);L.a=0;L.vx=(x<W*.5?1:-1)*rand(20,60);leaves.push(L)}
 }
 function step(dt){
@@ -561,8 +599,12 @@ function step(dt){
   leaves=leaves.filter(L=>!L.dead);
   let nl=0;for(let i=leaves.length-1;i>=0;i--)if(leaves[i].st){if(++nl>MAXG&&leaves[i].hold>leaves[i].t)leaves[i].hold=leaves[i].t}
   leaves.sort((a,b)=>(a.st?a.gd??a.d:a.d)-(b.st?b.gd??b.d:b.d));
-  for(const m of motes){m.x+=(wind*.2+Math.sin(time*.3+m.ph)*5)*dt;m.y+=(Math.sin(time*.5*m.sp+m.ph)*6-3)*dt;
+  /* 微塵：緩慢的布朗運動，隨風微飄 */
+  for(const m of dust){m.vx*=Math.exp(-dt*1.5);m.vy*=Math.exp(-dt*1.5);
+    m.x+=(wind*.12*(.3+m.d)+Math.sin(time*.3*m.sp+m.ph)*6+m.vx)*dt;m.y+=(Math.sin(time*.45*m.sp+m.ph*1.7)*5-2.2+Math.cos(time*.2+m.ph)*3+m.vy)*dt;
     if(m.x<-20)m.x=W+20;if(m.x>W+20)m.x=-20;if(m.y<-20)m.y=H+20;if(m.y>H+20)m.y=-20}
+  for(const b of boke){b.x+=(wind*.25+Math.sin(time*.07+b.ph)*4)*dt;b.y+=Math.sin(time*.05*b.sp+b.ph)*3*dt;
+    if(b.x<-90)b.x=W+90;if(b.x>W+90)b.x=-90}
 }
 function buildQuads(){
   nv=0;const lx=(PL.light[0]-MAP[2])/MAP[0]*W,ly=(PL.light[1]-MAP[3])/MAP[1]*H;
@@ -582,15 +624,28 @@ function buildQuads(){
     quad(sx,sy,A,B,C,D,(face<0?8:0)+L.hue,al,L.st?1:0,bias,dep);
     if(L.st===0&&face>.2){const dx=(sx-lx)/W,dy=(sy-ly)/H,gl2=(.35+.65*Math.exp(-(dx*dx+dy*dy)*3))*sstep(.2,.85,face);if(gl2>.04)quad(sx,sy,A,B,C,D,16+L.hue,al*gl2,0,bias,dep)}
   }
-  for(const m of motes){const s=shift(m.d,m.x,m.y),x=m.x+s[0],y=m.y+s[1],dx=(x-lx)/W,dy=(y-ly)/H,a=(.15+.7*Math.exp(-(dx*dx+dy*dy)*2.5))*(.5+.5*Math.sin(time*m.sp*2+m.ph))*(.35+.65*m.d)*.8,r=lerp(5,16,m.d);
-    quad(x,y,r,0,0,r,25,a,-1,clamp((Math.abs(m.d-PL.focus)-.1)*6,0,3),m.d)}
+  for(const m of dust){const s=shift(m.d,m.x,m.y),r=lerp(3.5,13,m.d*m.d)*s[2],a=(.55+.45*Math.sin(time*m.sp*1.9+m.ph))*(.4+.6*m.d);
+    quad(m.x+s[0],m.y+s[1],r,0,0,r,25,a,-2,clamp((Math.abs(m.d-PL.focus)-.12)*5,0,2.5),m.d)}
+  for(const b of boke){const s=shift(b.d,b.x,b.y),x=b.x+s[0],y=b.y+s[1],dx=(x-lx)/W,dy=(y-ly)/H,a=(.12+.5*Math.exp(-(dx*dx+dy*dy)*3))*(.7+.3*Math.sin(time*b.sp*.6+b.ph));
+    quad(x,y,b.r,0,0,b.r,26,a,-3,.6,-1)}
 }
 
 function render(){
-  gl.disable(gl.BLEND);gl.useProgram(SP);gl.bindBuffer(gl.ARRAY_BUFFER,qb);
-  const ap=gl.getAttribLocation(SP,'aP');gl.enableVertexAttribArray(ap);gl.vertexAttribPointer(ap,2,gl.FLOAT,false,0,0);
   const bind=(u,t,i)=>{gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,t);gl.uniform1i(u,i)};
-  const U=SP.u,o=offUV();
+  const o=offUV(),scr=q=>[(q[0]-MAP[2])/MAP[0],(q[1]-MAP[3])/MAP[1]],L1=scr(PL.light),L2=scr(PL.glow),kF=.25-PL.focus;
+  /* 1) 光束 */
+  gl.disable(gl.BLEND);gl.bindBuffer(gl.ARRAY_BUFFER,qb);
+  for(let i=0;i<8;i++){gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,null)}
+  gl.bindFramebuffer(gl.FRAMEBUFFER,RT.f);gl.viewport(0,0,RT.w,RT.h);gl.useProgram(RP);
+  let ap=gl.getAttribLocation(RP,'aP');gl.enableVertexAttribArray(ap);gl.vertexAttribPointer(ap,2,gl.FLOAT,false,0,0);
+  const R=RP.u;bind(R.uM,TX.R,0);bind(R.uN,TX.N,1);gl.uniform4fv(R.uMap,MAP);gl.uniform2fv(R.uL1,L1);gl.uniform2fv(R.uL2,L2);gl.uniform2f(R.uOffF,o[0]*kF,o[1]*kF);gl.uniform1f(R.uTime,time);gl.uniform1f(R.uSA,W/H);
+  gl.drawArrays(gl.TRIANGLES,0,6);gl.disableVertexAttribArray(ap);
+  gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,cv.width,cv.height);
+  /* 2) 場景 */
+  gl.useProgram(SP);
+  ap=gl.getAttribLocation(SP,'aP');gl.enableVertexAttribArray(ap);gl.vertexAttribPointer(ap,2,gl.FLOAT,false,0,0);
+  const U=SP.u;
+  bind(U.uR,RT.t,6);gl.uniform2fv(U.uL1s,L1);gl.uniform2fv(U.uL2s,L2);gl.uniform2fv(U.uRK,PL.rays||[5.,.45]);gl.uniform1f(U.uSA,W/H);
   bind(U.uC,TX.C,0);bind(U.uB,TX.B,1);bind(U.uD,TX.D,2);bind(U.uF,TX.F,3);bind(U.uG,TX.G,4);bind(U.uW,TX.W,5);
   const ctr=[MAP[2]+MAP[0]*.5,MAP[3]+MAP[1]*.5];gl.uniform4fv(U.uMap,MAP);gl.uniform2f(U.uOff,o[0],o[1]);gl.uniform2fv(U.uCtr,ctr);gl.uniform1f(U.uZ,ZM);gl.uniform2fv(U.uLight,PL.light);gl.uniform2f(U.uRes,cv.width,cv.height);
   gl.uniform1f(U.uFocus,PL.focus);gl.uniform1f(U.uTime,time);gl.uniform1f(U.uHasF,PL.hasF);gl.uniform1f(U.uHaze,PL.haze);gl.uniform1f(U.uAsp,PL.w/PL.h);gl.uniform1f(U.uDof,PL.dof);
@@ -598,7 +653,7 @@ function render(){
   buildQuads();if(!nv)return;
   gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.useProgram(LP);gl.bindBuffer(gl.ARRAY_BUFFER,lb);gl.bufferSubData(gl.ARRAY_BUFFER,0,LB.subarray(0,nv*10));
   const at=[['aP',2,0],['aT',2,8],['aA',4,16],['aS',2,32]].map(([n,s,off])=>{const l=gl.getAttribLocation(LP,n);gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,s,gl.FLOAT,false,40,off);return l});
-  const V=LP.u;bind(V.uA,TX.A,0);bind(V.uD,TX.D,1);bind(V.uF,TX.F,2);bind(V.uB,TX.B,3);bind(V.uW,TX.W,4);
+  const V=LP.u;bind(V.uA,TX.A,0);bind(V.uD,TX.D,1);bind(V.uF,TX.F,2);bind(V.uB,TX.B,3);bind(V.uW,TX.W,4);bind(V.uR,RT.t,5);
   gl.uniform2fv(V.uCtr,ctr);gl.uniform1f(V.uZ,ZM);gl.uniform4fv(V.uMap,MAP);gl.uniform2f(V.uOff,o[0],o[1]);gl.uniform1f(V.uFocus,PL.focus);gl.uniform1f(V.uHasF,PL.hasF);
   gl.drawArrays(gl.TRIANGLES,0,nv);at.forEach(l=>gl.disableVertexAttribArray(l));
 }
@@ -670,17 +725,24 @@ function askTilt(){if(gyAsked)return;gyAsked=true;const D=window.DeviceOrientati
 if(matchMedia('(pointer:coarse)').matches){const D=window.DeviceOrientationEvent;if(D&&typeof D.requestPermission!=='function'){gyAsked=true;addEventListener('deviceorientation',onTilt)}else addEventListener('pointerdown',askTilt,{once:true})}
 addEventListener('keydown',e=>{if((e.key===' '||e.key==='Enter')&&e.target===document.body){e.preventDefault();gust(W*rand(.3,.7),H*.5)}});
 
+/* 顯示卡重置時自動復原 */
+cv.addEventListener('webglcontextlost',e=>e.preventDefault());cv.addEventListener('webglcontextrestored',()=>location.reload());
 /* ---------- 啟動 ---------- */
 async function boot(){
   if(!gl){$('veil').textContent='此瀏覽器不支援 WebGL，無法顯示場景';return}
-  SP=prog(VS_S,FS_S);LP=prog(VS_L,FS_L);
+  SP=prog(VS_S,FS_S);LP=prog(VS_L,FS_L);RP=prog(VS_S,FS_R);
   qb=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,qb);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,1,1,-1,-1,1,1,-1,1]),gl.STATIC_DRAW);
   lb=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,lb);gl.bufferData(gl.ARRAY_BUFFER,LB.byteLength,gl.DYNAMIC_DRAW);
   TX.A=tex(makeAtlas(),true,true);
+  /* 64×64 隨機雜訊（可重複鋪貼），用來讓光縫隨樹葉搖動而一開一合 */
+  {const n=new Uint8Array(64*64*4);for(let i=0;i<n.length;i+=4){n[i]=n[i+1]=n[i+2]=Math.random()*255;n[i+3]=255}
+   TX.N=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,TX.N);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,64,64,0,gl.RGBA,gl.UNSIGNED_BYTE,n);
+   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.REPEAT);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.REPEAT)}
   resize();await plates();
   for(let i=0;i<target();i++)leaves.push(newLeaf(true));
   for(let i=0;i<(RM?0:600);i++)step(1/25);   /* 預先模擬一段時間，讓地上已經鋪了些落葉 */
-  motes=Array.from({length:RM?14:40},()=>({x:rand(0,W),y:rand(0,H*.85),d:Math.random(),ph:rand(0,TAU),sp:rand(.3,1)}));
+  dust=Array.from({length:RM?30:(W<720?120:220)},()=>({x:rand(0,W),y:rand(0,H),d:rand(.1,.97),ph:rand(0,TAU),sp:rand(.3,1),vx:0,vy:0}));
+  boke=Array.from({length:RM?3:(W<720?6:11)},()=>({x:rand(0,W),y:rand(-H*.05,H*.7),d:rand(.97,1),r:rand(28,84)*clamp(Math.min(W,H)/800,.7,1.2),ph:rand(0,TAU),sp:rand(.4,1)}));
   let last=performance.now();
   const frame=now=>{const dt=Math.min(.05,(now-last)/1000);last=now;step(dt);render();audioTick();requestAnimationFrame(frame)};
   render();requestAnimationFrame(()=>{$('veil').classList.add('off');requestAnimationFrame(frame)});
