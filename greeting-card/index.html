@@ -16,15 +16,13 @@
    COLOUR backlit gold to vermilion canopy, cream light, sumi ink, vermilion seal
    TYPE LXGW WenKai TC for the letter (hand-written warmth) + Noto Serif TC for interface
    LAYOUT scene fills screen; bottom dock = letter orb + season switcher; the glass letter rises out of the orb above the dock; tools top-right */
-:root{color-scheme:light;--letter:'LXGW WenKai TC','Noto Serif TC','Kaiti TC','BiauKai',serif;--title:'Noto Serif TC','Songti TC','PMingLiU',serif;--ease:cubic-bezier(.2,.85,.25,1);--dockH:62px;--ink:#3b2417;--ink2:#563b2b;--line:rgba(130,76,36,.22);--accent:#a8321f;--glass:rgba(255,249,238,.76);--glass2:rgba(255,252,246,.94)}
+:root{color-scheme:light;--letter:'LXGW WenKai TC','Noto Serif TC','Kaiti TC','BiauKai',serif;--title:'Noto Serif TC','Songti TC','PMingLiU',serif;--ease:cubic-bezier(.2,.85,.25,1);--dockH:48px;--ink:#3b2417;--ink2:#563b2b;--line:rgba(130,76,36,.22);--accent:#a8321f;--glass:rgba(255,249,238,.76);--glass2:rgba(255,252,246,.94)}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%;margin:0}
 body{background:#f1dfc0;color:var(--ink);font:16px/1.7 'Noto Serif TC','Songti TC','PMingLiU',serif;overflow:hidden;-webkit-font-smoothing:antialiased}
 #scene{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
 #veil{position:fixed;inset:0;z-index:9;background:#fbf1df;display:grid;place-items:center;transition:opacity 2.4s ease;color:#8a5a36;font-size:15px;letter-spacing:.3em}
 #veil.off{opacity:0;pointer-events:none}
-.brand{position:fixed;z-index:3;top:calc(env(safe-area-inset-top,0px) + 18px);left:max(5vw,16px,env(safe-area-inset-left,0px));height:44px;display:flex;align-items:center;gap:10px;padding:0 14px;border-radius:22px;background:var(--glass);border:1px solid var(--line);font-size:14px;letter-spacing:.2em;color:var(--ink2);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
-.brand svg{width:18px;height:18px;color:var(--accent)}
 /* 賀卡：不用框，直書文字直接寫在風景上；後方一團柔和的暖色暗影托住文字 */
 .card{position:fixed;z-index:2;writing-mode:vertical-rl;isolation:isolate;
 left:max(6vw,32px);top:calc(env(safe-area-inset-top,0px) + 108px);height:min(58vh,520px);max-width:48vw;padding:6px 4px;
@@ -48,14 +46,22 @@ background:radial-gradient(closest-side,rgba(44,17,5,.58),rgba(44,17,5,.42) 45%,
 .card.editing [data-k]{background:rgba(255,248,236,.1);outline:1px dashed rgba(255,240,220,.55);outline-offset:5px;cursor:text}
 .card.editing [data-k]:focus{background:rgba(255,248,236,.18);outline-color:rgba(255,240,220,.9)}
 @keyframes fade{to{opacity:1}}
+/* 介面元件：參考元件牆 MOTION-SPEC（高度 40/48、按下彈簧 ω=16 ζ=.6、展開 ζ=.8、一個元件只做一個動作）；顏色沿用賀卡的暖色玻璃
+   平常收合：右上只有一顆選單鈕、底部季節只顯示目前那一季；6 秒沒動作就淡出，讓風景露出來 */
+:root{--spring:cubic-bezier(.34,1.56,.64,1);--spring-soft:cubic-bezier(.22,1,.36,1)}
+.ui{transition:opacity .9s ease}
+body.idle .ui.fade{opacity:0;pointer-events:none}
+.press{transition:transform .5s var(--spring),background .25s,border-color .25s,box-shadow .35s}
+.press:active{transform:scale(.94)}
 /* 底部：賀卡圓球＋季節 */
-.dock{position:fixed;z-index:3;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 18px);display:flex;align-items:center;gap:10px}
+.dock{position:fixed;z-index:3;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 18px);display:flex;align-items:center;gap:8px}
 .orb{appearance:none;position:relative;flex:none;width:var(--dockH);height:var(--dockH);border-radius:50%;border:1px solid var(--line);background:var(--glass);color:var(--ink2);display:grid;place-items:center;cursor:pointer;
--webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);transition:background .25s,transform .35s var(--ease),box-shadow .35s}
+-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);transition:background .25s,transform .5s var(--spring),box-shadow .35s,opacity .9s ease}
+body.idle .orb{opacity:.55}
 .orb:hover{background:var(--glass2)}
 .orb:active{transform:scale(.94)}
 .orb:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
-.orb svg{position:absolute;width:26px;height:26px;transition:opacity .35s,transform .5s var(--ease)}
+.orb svg{position:absolute;width:24px;height:24px;transition:opacity .35s,transform .6s var(--spring)}
 .orb .ic-close{opacity:0;transform:rotate(-90deg) scale(.6)}
 .orb[aria-expanded=true]{background:#fff;box-shadow:0 0 0 4px rgba(255,255,255,.25)}
 .orb[aria-expanded=true] .ic-mail{opacity:0;transform:scale(.6)}
@@ -63,21 +69,56 @@ background:radial-gradient(closest-side,rgba(44,17,5,.58),rgba(44,17,5,.42) 45%,
 .orb::after{content:'';position:absolute;inset:-1px;border-radius:50%;border:1.5px solid rgba(255,236,210,.9);opacity:0;pointer-events:none}
 .orb.call::after{animation:ring 2.6s ease-out .6s 3}
 @keyframes ring{0%{opacity:.8;transform:scale(1)}100%{opacity:0;transform:scale(1.45)}}
-.tools{position:fixed;z-index:3;top:calc(env(safe-area-inset-top,0px) + 18px);right:max(16px,5vw,env(safe-area-inset-right,0px));display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;max-width:60vw}
-.btn{appearance:none;border:1px solid var(--line);background:var(--glass);color:var(--ink);font:500 14px/1 'Noto Serif TC',serif;letter-spacing:.08em;height:44px;padding:0 16px;border-radius:22px;display:inline-flex;align-items:center;gap:8px;cursor:pointer;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);transition:background .25s,border-color .25s;white-space:nowrap}
-.btn svg{width:18px;height:18px;flex:none}
-.btn:hover{background:var(--glass2);border-color:rgba(130,76,36,.4)}
-.btn:focus-visible,.scene:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-.btn[aria-pressed=true]{background:#fff;border-color:rgba(168,50,31,.45);color:#7a2412}
-.btn.icon{width:44px;padding:0;justify-content:center}
-.scenes{display:flex;gap:4px;padding:6px;border-radius:999px;background:var(--glass);border:1px solid var(--line);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
-.scene{appearance:none;border:0;background:transparent;color:var(--ink2);display:flex;align-items:center;gap:9px;height:50px;padding:0 18px;border-radius:999px;font:500 15px/1.15 'Noto Serif TC',serif;letter-spacing:.1em;cursor:pointer;white-space:nowrap;text-align:left;transition:background .25s,color .25s}
-.scene svg{width:20px;height:20px;flex:none}
-.scene small{display:block;font-size:12px;letter-spacing:.06em;opacity:.75}
-.scene:hover{background:rgba(255,255,255,.6);color:var(--ink)}
-.scene[aria-current=true]{background:#fff;color:#6e200f}
+/* 季節：收合時只露出目前季節＋小箭頭；展開成分段切換，白色底塊滑到選到的那一季 */
+.scenes{position:relative;display:flex;align-items:center;height:var(--dockH);padding:0 4px;border-radius:999px;background:var(--glass);border:1px solid var(--line);cursor:pointer;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+.sp{position:absolute;top:3px;bottom:3px;left:0;width:0;border-radius:999px;background:#fff;box-shadow:0 2px 10px -4px rgba(59,36,23,.35);pointer-events:none}
+.sp.anim{transition:transform .65s var(--spring),width .65s var(--spring)}
+.scene{appearance:none;position:relative;z-index:1;border:0;background:transparent;color:var(--ink2);display:flex;align-items:center;gap:8px;height:40px;max-width:190px;padding:0 16px;border-radius:999px;font:500 14px/1.15 var(--title);letter-spacing:.1em;cursor:pointer;white-space:nowrap;text-align:left;overflow:hidden;
+transition:max-width .6s var(--spring-soft),padding .6s var(--spring-soft),opacity .35s ease,color .3s}
+.scene svg{width:18px;height:18px;flex:none}
+.scene small{display:block;font-size:11px;letter-spacing:.06em;opacity:.72}
+.scene:hover{color:var(--ink)}
+.scene:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.scene[aria-current=true]{color:#6e200f}
 .scene[aria-current=true] svg{color:var(--accent)}
-.scene[aria-disabled=true]{opacity:.6}
+.scene[aria-disabled=true]{opacity:.55}
+.scenes:not(.open) .scene:not([aria-current=true]){max-width:0;padding-left:0;padding-right:0;opacity:0;pointer-events:none}
+.chev{position:relative;z-index:1;flex:none;display:grid;place-items:center;width:20px;margin:0 6px 0 2px;color:var(--ink2);overflow:hidden;pointer-events:none;transition:width .5s var(--spring-soft),margin .5s var(--spring-soft),opacity .3s}
+.chev svg{width:14px;height:14px}
+.scenes.open{cursor:default}
+.scenes.open .chev{width:0;margin:0;opacity:0}
+/* 右上：一顆選單鈕；編輯時旁邊多一顆「完成」 */
+.tools{position:fixed;z-index:3;top:calc(env(safe-area-inset-top,0px) + 18px);right:max(16px,4vw,env(safe-area-inset-right,0px));display:flex;gap:8px;align-items:flex-start}
+.ibtn{appearance:none;width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:var(--glass);color:var(--ink);display:grid;place-items:center;cursor:pointer;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.ibtn svg{width:18px;height:18px}
+.ibtn:hover{background:var(--glass2)}
+.ibtn[aria-expanded=true]{background:#fff}
+.done{appearance:none;height:40px;padding:0 16px 0 12px;border-radius:20px;border:1px solid rgba(168,50,31,.35);background:#fff;color:#7a2412;font:500 14px/1 var(--title);letter-spacing:.1em;display:inline-flex;align-items:center;gap:6px;cursor:pointer;animation:pop .6s var(--spring)}
+.done svg{width:16px;height:16px}
+@keyframes pop{from{opacity:0;transform:scale(.6)}}
+.ibtn:focus-visible,.done:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.mwrap{position:relative}
+.menu{position:absolute;top:48px;right:0;width:236px;padding:6px;border-radius:20px;background:rgba(255,251,244,.9);border:1px solid var(--line);box-shadow:0 18px 40px -16px rgba(59,36,23,.45);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);
+opacity:0;visibility:hidden;transform:translateY(-8px) scale(.95);transform-origin:calc(100% - 20px) 0;transition:opacity .25s ease,transform .6s var(--spring),visibility 0s linear .6s}
+.menu.open{opacity:1;visibility:visible;transform:none;transition:opacity .25s ease,transform .6s var(--spring),visibility 0s}
+.menu-hd{padding:10px 10px 10px;margin-bottom:4px;border-bottom:1px solid var(--line)}
+.menu-hd b{display:flex;align-items:center;gap:8px;font:600 14px/1.2 var(--title);letter-spacing:.18em;color:var(--ink)}
+.menu-hd b svg{width:16px;height:16px;color:var(--accent)}
+.menu-hd small{display:block;margin-top:5px;font-size:11.5px;letter-spacing:.06em;color:rgba(59,36,23,.56)}
+.menu-hl{position:absolute;left:6px;right:6px;top:0;height:40px;border-radius:12px;background:rgba(130,76,36,.1);opacity:0;pointer-events:none;transition:transform .5s var(--spring),opacity .2s}
+.mi{appearance:none;position:relative;z-index:1;width:100%;height:40px;border:0;background:transparent;border-radius:12px;display:flex;align-items:center;gap:10px;padding:0 10px;font:500 14px/1 var(--title);letter-spacing:.08em;color:var(--ink);cursor:pointer;text-align:left;
+opacity:0;transform:translateY(-4px);transition:opacity .2s,transform .45s var(--spring-soft)}
+.menu.open .mi{opacity:1;transform:none;transition-delay:calc(var(--i) * 35ms)}
+.mi>svg{width:18px;height:18px;flex:none;color:var(--ink2)}
+.mi>span:not(.sw){flex:1}
+.mi:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+/* 開關：旋鈕按下先壓扁，再翻過去 */
+.sw{flex:none;position:relative;width:46px;height:28px;border-radius:14px;background:rgba(59,36,23,.16);transition:background .3s ease}
+.sw i{position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:11px;background:#fff;box-shadow:0 1px 3px rgba(59,36,23,.3);transition:transform .55s var(--spring),width .25s ease}
+.mi:active .sw i{width:27px}
+.mi[aria-checked=true] .sw{background:var(--accent)}
+.mi[aria-checked=true] .sw i{transform:translateX(18px)}
+.mi[aria-checked=true]:active .sw i{transform:translateX(13px)}
 .hint{position:fixed;z-index:2;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top,0px) + 26px);font-size:14px;letter-spacing:.16em;color:var(--ink2);background:rgba(255,249,238,.7);padding:6px 16px;border-radius:16px;pointer-events:none;white-space:nowrap;opacity:0;animation:hint 4.5s ease-in-out 3.4s infinite;transition:opacity .8s}
 .hint.gone{animation:none;opacity:0}
 @keyframes hint{0%,100%{opacity:.4}50%{opacity:1}}
@@ -85,13 +126,10 @@ background:radial-gradient(closest-side,rgba(44,17,5,.58),rgba(44,17,5,.42) 45%,
 .toast.show{opacity:1;transform:translate(-50%,0)}
 [hidden]{display:none!important}
 @media(max-width:600px){
-.brand span{display:none}.brand{padding:0;width:44px;justify-content:center}
-:root{--dockH:70px}
-.scene{flex-direction:column;gap:3px;height:58px;padding:0 14px;font-size:13px;justify-content:center}
+.scene{flex-direction:column;justify-content:center;gap:2px;padding:0 12px;font-size:11.5px;letter-spacing:.08em}
 .scene small{display:none}
+.scene svg{width:17px;height:17px}
 .hint{top:calc(env(safe-area-inset-top,0px) + 74px);font-size:13px}
-.btn.txt span{display:none}.btn.txt{width:44px;padding:0;justify-content:center}
-.tools{max-width:calc(100vw - 84px);flex-wrap:nowrap}
 }
 /* 直向螢幕：文字移到下方石徑上，置中 */
 @media(max-width:600px),(max-aspect-ratio:4/5){
@@ -102,13 +140,12 @@ background:radial-gradient(closest-side,rgba(44,17,5,.58),rgba(44,17,5,.42) 45%,
 .msg{font-size:16px;line-height:2.05;letter-spacing:.12em}
 .from{font-size:13.5px}.sign{margin-block-start:10px}
 }
-@media(prefers-reduced-motion:reduce){.card .rv{-webkit-mask-image:none;mask-image:none}.card,.card.open,.card .rv,.card.open .rv,.orb svg{transition:none!important}.card{transform:none;filter:none}.orb.call::after{animation:none}.hint{animation:none;opacity:.9}#veil{transition:none}}
+@media(prefers-reduced-motion:reduce){.card .rv{-webkit-mask-image:none;mask-image:none}.card,.card.open,.card .rv,.card.open .rv,.orb svg{transition:none!important}.card{transform:none;filter:none}.orb.call::after{animation:none}.sp.anim,.scene,.chev,.menu,.mi,.sw i,.press,.orb,.ui{transition-duration:.01s!important}.done{animation:none}.hint{animation:none;opacity:.9}#veil{transition:none}}
 </style>
 </head>
 <body>
 <canvas id="scene" aria-label="石造鳥居立在楓葉隧道的參道上，逆光的紅葉緩緩飄落。點擊畫面可以吹起一陣微風。"></canvas>
 
-<div class="brand"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 1.5l1.7 4 3-1.4-.8 4 3.8-.9-1.8 3.4 3.1 1.5-4.6 1.6.6 2.4-3.7-1.1L12.4 22h-.8l-.9-7.9-3.7 1.1.6-2.4-4.6-1.6 3.1-1.5-1.8-3.4 3.8.9-.8-4 3 1.4z"/></svg><span>四季風景賀卡</span></div>
 
 <main class="card" id="card" aria-label="賀卡" inert>
 <p class="to rv" style="--d:.15s" data-k="to">致 親愛的你</p>
@@ -121,22 +158,31 @@ background:radial-gradient(closest-side,rgba(44,17,5,.58),rgba(44,17,5,.42) 45%,
 <div class="sign rv" style="--d:.6s"><p class="from" data-k="from">— 在楓樹下寫給你</p><span class="seal" aria-hidden="true">秋楓</span></div>
 </main>
 
-<div class="tools">
-<button class="btn txt" id="share" aria-label="複製分享連結" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg><span>複製分享連結</span></button>
-<button class="btn" id="reset" hidden>還原預設</button>
-<button class="btn txt" id="edit" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z M13.5 6.5l4 4"/></svg><span>編輯賀卡</span></button>
-<button class="btn icon" id="sound" aria-pressed="false" aria-label="微風環境音"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10v4h4l5 4V6L8 10z"/><path id="snd-on" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12" hidden/><path id="snd-off" d="M17 9.5l5 5M22 9.5l-5 5"/></svg></button>
+<div class="tools ui fade">
+<button class="done press" id="done" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>完成</button>
+<div class="mwrap">
+<button class="ibtn press" id="menuBtn" aria-haspopup="menu" aria-expanded="false" aria-controls="menu" aria-label="選單"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5.5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="18.5" cy="12" r="1.7"/></svg></button>
+<div class="menu" id="menu" role="menu" aria-label="賀卡選單" inert>
+<span class="menu-hl" aria-hidden="true"></span>
+<div class="menu-hd"><b><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 1.5l1.7 4 3-1.4-.8 4 3.8-.9-1.8 3.4 3.1 1.5-4.6 1.6.6 2.4-3.7-1.1L12.4 22h-.8l-.9-7.9-3.7 1.1.6-2.4-4.6-1.6 3.1-1.5-1.8-3.4 3.8.9-.8-4 3 1.4z"/></svg>四季風景賀卡</b><small>V1.1.0 · 作者 Victor</small></div>
+<button class="mi" id="edit" role="menuitem" style="--i:0"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z M13.5 6.5l4 4"/></svg><span>編輯賀卡</span></button>
+<button class="mi" id="sound" role="menuitemcheckbox" aria-checked="false" style="--i:1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10v4h4l5 4V6L8 10z"/><path d="M16.5 8.5a5 5 0 0 1 0 7"/></svg><span>微風環境音</span><span class="sw" aria-hidden="true"><i></i></span></button>
+<button class="mi" id="reset" role="menuitem" style="--i:2" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h11a5 5 0 0 1 0 10H8"/><path d="M8 5L4 9l4 4"/></svg><span>還原預設文字</span></button>
+<button class="mi" id="share" role="menuitem" style="--i:3" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg><span>複製分享連結</span></button>
+</div>
+</div>
 </div>
 
 <p class="hint" id="hint">輕點畫面，吹起一陣微風</p>
 
 <div class="dock">
 <button class="orb" id="orb" aria-expanded="false" aria-controls="card" aria-label="打開賀卡"><svg class="ic-mail" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5.5" width="18" height="13" rx="2.2"/><path d="M3.8 7.2l8.2 6 8.2-6"/><circle cx="12" cy="13.2" r="2.3" fill="#b3301e" stroke="none"/></svg><svg class="ic-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 10l5 5 5-5"/></svg></button>
-<nav class="scenes" aria-label="切換場景">
+<nav class="scenes ui fade" aria-label="切換場景"><span class="sp" aria-hidden="true"></span>
 <button class="scene" data-s="maple" aria-current="true"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 1.5l1.7 4 3-1.4-.8 4 3.8-.9-1.8 3.4 3.1 1.5-4.6 1.6.6 2.4-3.7-1.1L12.4 22h-.8l-.9-7.9-3.7 1.1.6-2.4-4.6-1.6 3.1-1.5-1.8-3.4 3.8.9-.8-4 3 1.4z"/></svg><span>楓葉<small>秋 · 鳥居參道</small></span></button>
 <button class="scene" data-s="beach" aria-disabled="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="3.2"/><path d="M2 15c2.5 0 2.5-2 5-2s2.5 2 5 2 2.5-2 5-2 2.5 2 5 2M2 19.5c2.5 0 2.5-2 5-2s2.5 2 5 2 2.5-2 5-2 2.5 2 5 2"/></svg><span>海邊<small>即將推出</small></span></button>
 <button class="scene" data-s="sakura" aria-disabled="true"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><g transform="translate(12 12)"><ellipse rx="3.2" ry="5" cy="-5.2"/><ellipse rx="3.2" ry="5" cy="-5.2" transform="rotate(72)"/><ellipse rx="3.2" ry="5" cy="-5.2" transform="rotate(144)"/><ellipse rx="3.2" ry="5" cy="-5.2" transform="rotate(216)"/><ellipse rx="3.2" ry="5" cy="-5.2" transform="rotate(288)"/></g></svg><span>櫻花<small>即將推出</small></span></button>
 <button class="scene" data-s="forest" aria-disabled="true"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 1.5l5.2 7.2h-3l4.3 6.1h-3.2l4.2 5.2H4.5l4.2-5.2H5.5l4.3-6.1h-3z"/></svg><span>森林<small>即將推出</small></span></button>
+<span class="chev" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 14l5-5 5 5"/></svg></span>
 </nav>
 </div>
 
@@ -852,6 +898,10 @@ function audioTick(){
 }
 
 /* ---------- 介面 ---------- */
+/* 彈簧曲線（同元件牆 MOTION-SPEC）：按下 ω=16、ζ=0.6，約 0.72 秒停穩；展開收合 ζ=0.8 */
+{const settle=(z,w)=>Math.log(1000)/(z*w),curve=(z,w,n=64)=>{const wd=w*Math.sqrt(1-z*z),p=[];
+  for(let i=0;i<=n;i++){const t=i/n;p.push((1-Math.exp(-z*w*t)*(Math.cos(wd*t)+z*w/wd*Math.sin(wd*t))).toFixed(4))}p[n]='1';return`linear(${p.join(', ')})`};
+ try{if(CSS.supports('transition-timing-function','linear(0, 1)')){const st=document.documentElement.style;st.setProperty('--spring',curve(.6,16*settle(.6,16)));st.setProperty('--spring-soft',curve(.8,10))}}catch(e){}}
 const $=id=>document.getElementById(id),card=$('card'),fields=[...card.querySelectorAll('[data-k]')],toastEl=$('toast');
 let tt=0;function toast(m){toastEl.textContent=m;toastEl.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>toastEl.classList.remove('show'),2200)}
 let hinted=false;function hideHint(){if(!hinted){hinted=true;$('hint').classList.add('gone')}}
@@ -864,40 +914,72 @@ fields.forEach(f=>{const k=f.dataset.k,v=qp.get(k)??saved[k];if(typeof v==='stri
 const save=()=>{const o={};fields.forEach(f=>o[f.dataset.k]=f.innerText.trim());try{localStorage.setItem('maple-card',JSON.stringify(o))}catch(e){}};
 fields.forEach(f=>f.addEventListener('input',save));
 const canShare=window.self===window.top&&/^https?:$/.test(location.protocol);
+const menu=$('menu'),menuBtn=$('menuBtn'),mhl=menu.querySelector('.menu-hl'),nav=document.querySelector('.scenes'),sp=nav.querySelector('.sp');
+/* 閒置 6 秒：選單鈕與季節列淡出、圓球變淡；一動就回來（選單開著、編輯中、鍵盤焦點在按鈕上時不淡出） */
+let idleT=0;
+function wake(){document.body.classList.remove('idle');clearTimeout(idleT);idleT=setTimeout(()=>{const a=document.activeElement;
+  if(menu.classList.contains('open')||nav.classList.contains('open')||card.classList.contains('editing')||(a&&a.matches&&a.matches(':focus-visible')))return wake();
+  document.body.classList.add('idle')},6000)}
+['pointermove','pointerdown','keydown','wheel'].forEach(t=>addEventListener(t,wake,{passive:true}));wake();
+/* 選單：從按鈕往下彈出，滑過的項目有底色塊跟著滑 */
+function setMenu(o){menu.classList.toggle('open',o);menu.inert=!o;menuBtn.setAttribute('aria-expanded',o);if(!o)mhl.style.opacity=0;wake()}
+menuBtn.addEventListener('click',()=>{const o=!menu.classList.contains('open');setMenu(o);if(o)setSeasons(false)});
+menu.querySelectorAll('.mi').forEach(m=>m.addEventListener('pointerenter',()=>{mhl.style.transform=`translateY(${m.offsetTop}px)`;mhl.style.opacity=1}));
+menu.addEventListener('pointerleave',()=>mhl.style.opacity=0);
+/* 季節：收合時只露出目前的季節；展開時白色底塊滑到選到的季節，選完自動收回 */
+let navT=0,trackRaf=0;
+function placeSp(anim){const b=nav.querySelector('.scene[aria-current=true]');if(!b)return;sp.classList.toggle('anim',!!anim);sp.style.width=b.offsetWidth+'px';sp.style.transform=`translateX(${b.offsetLeft}px)`}
+function trackSp(ms){cancelAnimationFrame(trackRaf);const end=performance.now()+ms,f=t=>{placeSp(false);if(t<end)trackRaf=requestAnimationFrame(f)};trackRaf=requestAnimationFrame(f)}
+function setSeasons(o,later){clearTimeout(navT);if(o)navT=setTimeout(()=>setSeasons(false),later||8000);if(later)return;
+  if(nav.classList.contains('open')===o)return;nav.classList.toggle('open',o);trackSp(RM?50:900);wake()}
+nav.addEventListener('click',e=>{const b=e.target.closest('.scene');
+  if(!nav.classList.contains('open')){setSeasons(true);setMenu(false);return}
+  if(!b)return;const k=b.dataset.s;
+  if(k===SC){setSeasons(false);return}
+  if(!(SCENES[k]&&SCENES[k].ok)){toast(b.querySelector('span').firstChild.textContent.trim()+'場景即將推出');setSeasons(true);return}
+  if(switching)return;
+  nav.querySelectorAll('.scene').forEach(x=>x.setAttribute('aria-current',x===b));placeSp(true);setSeasons(true,700);setScene(k)});
+nav.addEventListener('focusin',e=>{if(e.target.matches(':focus-visible'))setSeasons(true)});
+addEventListener('resize',()=>placeSp(false));
+if(document.fonts)document.fonts.ready.then(()=>placeSp(false));placeSp(false);
+/* 點外面收起選單與季節列 */
+document.addEventListener('pointerdown',e=>{if(menu.classList.contains('open')&&!e.target.closest('.tools'))setMenu(false);
+  if(nav.classList.contains('open')&&!e.target.closest('.scenes'))setSeasons(false)});
 /* 賀卡從圓球浮出／收回圓球：縮放中心設在圓球的位置 */
 const orb=$('orb');
 function setOpen(o,remember){
-  if(!o&&card.classList.contains('editing'))$('edit').click();
+  if(!o&&card.classList.contains('editing'))setEdit(false);
   const r=orb.getBoundingClientRect();card.style.transformOrigin=(r.left+r.width/2-card.offsetLeft)+'px '+(r.top+r.height/2-card.offsetTop)+'px';
   card.classList.toggle('open',o);card.inert=!o;orb.setAttribute('aria-expanded',o);orb.setAttribute('aria-label',o?'收起賀卡':'打開賀卡');
   orb.classList.remove('call');if(!o){void orb.offsetWidth;orb.classList.add('call')}
   if(remember)try{localStorage.setItem('maple-card-fold',o?'0':'1')}catch(e){}}
 let startOpen=true;try{startOpen=localStorage.getItem('maple-card-fold')!=='1'||['to','title','msg','from'].some(k=>qp.has(k))}catch(e){}
 orb.addEventListener('click',()=>setOpen(!card.classList.contains('open'),true));
-addEventListener('keydown',e=>{if(e.key==='Escape'&&card.classList.contains('open')&&!card.classList.contains('editing'))setOpen(false,true)});
-$('edit').addEventListener('click',()=>{
-  const on=!card.classList.contains('editing');if(on&&!card.classList.contains('open'))setOpen(true);card.classList.toggle('editing',on);
+addEventListener('keydown',e=>{if(e.key!=='Escape')return;
+  if(menu.classList.contains('open')){setMenu(false);menuBtn.focus();return}
+  if(nav.classList.contains('open')){setSeasons(false);return}
+  if(card.classList.contains('open')&&!card.classList.contains('editing'))setOpen(false,true)});
+function setEdit(on){if(on&&!card.classList.contains('open'))setOpen(true);card.classList.toggle('editing',on);
   fields.forEach(f=>{if(on){try{f.contentEditable='plaintext-only'}catch(e){f.contentEditable='true'}}else f.contentEditable='false'});
-  $('edit').setAttribute('aria-pressed',on);$('edit').querySelector('span').textContent=on?'完成':'編輯賀卡';
-  $('reset').hidden=!on;$('share').hidden=!(on&&canShare);if(on){fields[1].focus();toast('直接點文字即可修改')}else save();
-});
-$('reset').addEventListener('click',()=>{fields.forEach(f=>f.textContent=DEF[f.dataset.k]);save();toast('已還原預設文字')});
-$('share').addEventListener('click',async()=>{const p=new URLSearchParams();fields.forEach(f=>p.set(f.dataset.k,f.innerText.trim()));
+  $('edit').querySelector('span').textContent=on?'完成編輯':'編輯賀卡';$('done').hidden=!on;
+  $('reset').hidden=!on;$('share').hidden=!(on&&canShare);if(on){fields[1].focus();toast('直接點文字即可修改')}else save();wake()}
+$('edit').addEventListener('click',()=>{setMenu(false);setEdit(!card.classList.contains('editing'))});
+$('done').addEventListener('click',()=>setEdit(false));
+$('reset').addEventListener('click',()=>{setMenu(false);fields.forEach(f=>f.textContent=DEF[f.dataset.k]);save();toast('已還原預設文字')});
+$('share').addEventListener('click',async()=>{setMenu(false);const p=new URLSearchParams();fields.forEach(f=>p.set(f.dataset.k,f.innerText.trim()));
   if(SC!=='maple')p.set('s',SC);const url=location.origin+location.pathname+'?'+p.toString();
   try{await navigator.clipboard.writeText(url);toast('分享連結已複製')}catch(e){history.replaceState(null,'',url);toast('連結已放到網址列，可直接複製')}});
 $('sound').addEventListener('click',()=>{try{if(!AU)initAudio();soundOn=!soundOn;AU.A.resume();AU.master.gain.setTargetAtTime(soundOn?.16:0,AU.A.currentTime,1.2);
-  $('sound').setAttribute('aria-pressed',soundOn);$('snd-on').hidden=!soundOn;$('snd-off').hidden=soundOn}catch(e){toast('此瀏覽器無法播放聲音')}});
-document.querySelectorAll('.scene').forEach(b=>b.addEventListener('click',()=>{const k=b.dataset.s;
-  if(SCENES[k]&&SCENES[k].ok)setScene(k);else toast(b.querySelector('span').firstChild.textContent.trim()+'場景即將推出')}));
+  $('sound').setAttribute('aria-checked',soundOn)}catch(e){toast('此瀏覽器無法播放聲音')}});
 /* ---------- 切換季節 ---------- */
 async function probeScenes(){await Promise.all(Object.entries(SCENES).map(async([k,S])=>{if(S.ok)return;
   const ok=!!(await loadImg(S.assets.landscape.color));S.ok=ok;const b=document.querySelector('.scene[data-s="'+k+'"]');
-  if(ok&&b){b.removeAttribute('aria-disabled');const sm=b.querySelector('small');if(sm)sm.textContent=S.label}}))}
+  if(ok&&b){b.removeAttribute('aria-disabled');const sm=b.querySelector('small');if(sm)sm.textContent=S.label}}));placeSp(false)}
 /* 換季節時的文字：沒改過的欄位換成新季節的預設，改過的保留；印章跟著季節 */
 function applyScene(k){const prev=SCENES[SC].card,next=SCENES[k].card;
   fields.forEach(f=>{const key=f.dataset.k,cur=f.innerText.trim();if(!cur||isDefault(key,cur))f.textContent=next[key]});
   const seal=card.querySelector('.seal');if(seal)seal.textContent=next.seal;
-  SC=k;DEF=next;document.querySelectorAll('.scene').forEach(b=>b.setAttribute('aria-current',b.dataset.s===k));
+  SC=k;DEF=next;document.querySelectorAll('.scene').forEach(b=>b.setAttribute('aria-current',b.dataset.s===k));placeSp(false);
   try{const u=new URL(location.href);u.searchParams.delete('s');u.hash=k==='maple'?'':k;history.replaceState(null,'',u)}catch(e){}}
 let switching=false;
 async function setScene(k){if(k===SC||switching)return;switching=true;
@@ -908,7 +990,7 @@ async function setScene(k){if(k===SC||switching)return;switching=true;
   leaves.length=0;for(let i=0;i<target();i++)leaves.push(newLeaf(true));for(let i=0;i<(RM||!SCENES[SC].leaves?0:300);i++)step(1/25);
   if(AU){const ctx=AU.A;AU=buildAudio(ctx,SCENES[SC].kind);if(soundOn)AU.master.gain.setTargetAtTime(.16,ctx.currentTime,1.5)}
   requestAnimationFrame(()=>{v.classList.add('off');setTimeout(()=>{v.style.transition='';switching=false},800)})}
-cv.addEventListener('pointerdown',e=>{if(!card.classList.contains('editing'))gust(e.clientX,e.clientY)});
+cv.addEventListener('pointerdown',e=>{if(menu.classList.contains('open')||nav.classList.contains('open'))return;if(!card.classList.contains('editing'))gust(e.clientX,e.clientY)});
 addEventListener('pointermove',e=>{const now=performance.now(),dt=Math.max(.008,(now-ptr.t)/1000);
   if(ptr.t&&ptr.active){ptr.vx=clamp(lerp(ptr.vx,(e.clientX-ptr.x)/dt,.5),-3000,3000);ptr.vy=clamp(lerp(ptr.vy,(e.clientY-ptr.y)/dt,.5),-3000,3000)}
   ptr.x=e.clientX;ptr.y=e.clientY;ptr.t=now;ptr.active=true;if(!RM){cam.tx=e.clientX/W*2-1;cam.ty=e.clientY/H*2-1}},{passive:true});
