@@ -206,7 +206,7 @@ opacity:0;transform:translateY(-4px);transition:opacity .2s,transform .45s var(-
 <button class="ibtn press" id="menuBtn" aria-haspopup="menu" aria-expanded="false" aria-controls="menu" aria-label="選單"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5.5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="18.5" cy="12" r="1.7"/></svg></button>
 <div class="menu" id="menu" role="menu" aria-label="賀卡選單" inert>
 <span class="menu-hl" aria-hidden="true"></span>
-<div class="menu-hd"><b><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 1.5l1.7 4 3-1.4-.8 4 3.8-.9-1.8 3.4 3.1 1.5-4.6 1.6.6 2.4-3.7-1.1L12.4 22h-.8l-.9-7.9-3.7 1.1.6-2.4-4.6-1.6 3.1-1.5-1.8-3.4 3.8.9-.8-4 3 1.4z"/></svg>四季風景賀卡</b><small>V1.7.0 · 作者 Victor</small></div>
+<div class="menu-hd"><b><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 1.5l1.7 4 3-1.4-.8 4 3.8-.9-1.8 3.4 3.1 1.5-4.6 1.6.6 2.4-3.7-1.1L12.4 22h-.8l-.9-7.9-3.7 1.1.6-2.4-4.6-1.6 3.1-1.5-1.8-3.4 3.8.9-.8-4 3 1.4z"/></svg>四季風景賀卡</b><small>V1.8.0 · 作者 Victor</small></div>
 <button class="mi" id="edit" role="menuitem" style="--i:0"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z M13.5 6.5l4 4"/></svg><span>編輯賀卡</span></button>
 <button class="mi" id="sound" role="menuitemcheckbox" aria-checked="false" style="--i:1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10v4h4l5 4V6L8 10z"/><path d="M16.5 8.5a5 5 0 0 1 0 7"/></svg><span>微風環境音</span><span class="sw" aria-hidden="true"><i></i></span></button>
 <button class="mi" id="reset" role="menuitem" style="--i:2" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h11a5 5 0 0 1 0 10H8"/><path d="M8 5L4 9l4 4"/></svg><span>還原預設文字</span></button>
@@ -250,8 +250,8 @@ const SCENES={
   beach:{ok:false,kind:'beach',leaves:false,branches:null,label:'夏・宮古島',hint:'輕點海面，魚群會散開',
     /* 沒有前景圖（fg:null）；光束關閉；霧改成偏藍白的海霧；water＝水域遮罩（白＝淺灘、灰＝外海、黑＝不是水） */
     assets:{
-      landscape:{color:'assets/beach/scene.jpg',depth:'assets/beach/depth.png',fg:null,water:'assets/beach/water.png',focus:.62,light:[.08,-.25],glow:[.42,.4],rays:[0,0],haze:.05,dof:.16,center:[.5,.55],fogC:[.9,.96,1],tw:0,dust:.3},
-      portrait:{color:'assets/beach/scene-portrait.jpg',depth:'assets/beach/depth-portrait.png',fg:null,water:'assets/beach/water-portrait.png',focus:.62,light:[.2,-.2],glow:[.5,.3],rays:[0,0],haze:.05,dof:.16,center:[.5,.55],fogC:[.9,.96,1],tw:0,dust:.3,
+      landscape:{color:'assets/beach/scene.jpg',depth:'assets/beach/depth.png',fg:null,water:'assets/beach/water.png',surf:.05,focus:.62,light:[.08,-.25],glow:[.42,.4],rays:[0,0],haze:.05,dof:.16,center:[.5,.55],fogC:[.9,.96,1],tw:0,dust:.3},
+      portrait:{color:'assets/beach/scene-portrait.jpg',depth:'assets/beach/depth-portrait.png',fg:null,water:'assets/beach/water-portrait.png',surf:.055,focus:.62,light:[.2,-.2],glow:[.5,.3],rays:[0,0],haze:.05,dof:.16,center:[.5,.55],fogC:[.9,.96,1],tw:0,dust:.3,
         fallback:'landscape',fallbackCenter:[.5,.55]}},
     card:{to:'致 親愛的你',title:'海風吹來，\n想起你。',msg:'午後的海是透明的藍，\n浪一次一次輕輕靠岸，\n像我想對你說的話。',from:'— 在海邊寫給你',seal:'夏海'}},
   sakura:{ok:false,kind:'sakura',leaves:true,branches:'assets/sakura/branches.png',label:'春・櫻花小徑',hint:'輕點畫面，吹落一陣花瓣雨',
@@ -569,7 +569,7 @@ const HDR='#ifdef GL_FRAGMENT_PRECISION_HIGH\nprecision highp float;\n#else\npre
 const NOISE='float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1.,0.)),f.x),mix(h(i+vec2(0.,1.)),h(i+vec2(1.,1.)),f.x),f.y);}float h1(float x){return fract(sin(x*127.1)*43758.5453);}float vn1(float x){float i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(h1(i),h1(i+1.),f);}';
 const VS_S='attribute vec2 aP;varying vec2 vUv;void main(){vUv=vec2(aP.x*.5+.5,.5-aP.y*.5);gl_Position=vec4(aP,0.,1.);}';
 const FS_S=HDR+NOISE+`
-uniform sampler2D uC,uB,uD,uF,uG,uW,uR,uK,uM;uniform float uHasM,uTw;uniform vec3 uFogC;uniform vec4 uRing[6];uniform vec4 uKR[2],uKB;uniform vec2 uKP[2];uniform float uHasK;uniform vec2 uL1s,uL2s,uRK;uniform float uSA;uniform vec4 uMap;uniform vec2 uOff,uLight,uRes,uCtr;uniform float uFocus,uTime,uHasF,uHaze,uAsp,uDof,uZ,uWP,uWS,uSw,uCan,uBl,uStr;uniform vec2 uZB[2];varying vec2 vUv;
+uniform sampler2D uC,uB,uD,uF,uG,uW,uR,uK,uM;uniform float uHasM,uTw;uniform vec3 uFogC;uniform vec4 uRing[6];uniform vec4 uKR[2],uKB;uniform vec2 uKP[2];uniform float uHasK;uniform vec2 uL1s,uL2s,uRK;uniform float uSA;uniform vec4 uMap;uniform vec2 uOff,uLight,uRes,uCtr;uniform float uFocus,uTime,uHasF,uHaze,uAsp,uDof,uZ,uWP,uWS,uSw,uCan,uBl,uStr,uSurfOn;uniform vec2 uZB[2];uniform vec4 uSurf[3];varying vec2 vUv;
 vec2 warp(vec2 u,float d){return u-(uOff+(u-uCtr)*uZ)*(d-uFocus);}
 /* 中景楓枝（獨立去背的一層）：繞著伸入畫面那端的根部擺動，末端上下起伏最多；葉子一叢叢輕輕晃 */
 vec4 branch(vec2 s,vec4 R,vec2 P,vec2 B,float side){
@@ -650,8 +650,42 @@ void main(){
     float fb=wm.b,fU=texture2D(uM,p-vec2(0.,.014)).b,fD=texture2D(uM,p+vec2(0.,.014)).b;
     float lvl=.22+.32*(.5+.5*sin(t*.5+p.x*4.5)),edge=exp(-pow((fb-lvl)/.1,2.))*smoothstep(.0,.06,fU-fD)*smoothstep(.5,.62,p.y);
     float fN=vn(vec2(p.x*110.,p.y*260.)+vec2(t*.35,t*.1))*.6+vn(vec2(p.x*40.,p.y*90.)-vec2(t*.2,0.))*.4;
-    c=mix(c,vec3(.97,.99,1.),edge*smoothstep(.42,.68,fN)*.7*uHasM);
+    c=mix(c,vec3(.97,.99,1.),edge*smoothstep(.42,.68,fN)*mix(.7,.35,uSurfOn)*uHasM);
   }
+  /* 海浪上岸（uSurf：每道浪＝距碎浪的秒數、衝上沙灘的距離、隨機種子、斜度）。s＝離岸距離（圖高為單位，正＝沙灘）；
+     沙灘上：前緣一條蕾絲白泡沫，後面是一層透明薄水（底下的沙微微折射），退去時拖著細泡沫，留下慢慢變乾的濕沙；
+     淺灘裡：浪碎前一條白色碎浪線推向岸邊 */
+  if(uSurfOn>0.){vec2 sf=texture2D(uW,p).gb;float s=(sf.x-.5)/2.5,ok=sf.y,ks=.55+.65*smoothstep(.45,.95,d);
+    float sheet=0.,thick=0.,foam=0.,wet=0.,brk=0.,lip=0.,nearS=smoothstep(.45,.56,p.y);   /* 只在畫面下半部的岸邊（遠方海平線、礁岩邊不算） */
+    if(s>-.09&&s<.2&&nearS>0.){
+      for(int i=0;i<3;i++){vec4 S=uSurf[i];if(S.y>0.){
+        float tt=S.x-S.w*(p.x-.5),A=S.y*ks*(1.+.45*(vn(vec2(p.x*6.+S.z,S.z*.7))-.5));
+        float lace=smoothstep(.22,.62,vn(vec2(p.x*150.+S.z,s*700.-tt*1.5))*.65+vn(vec2(p.x*60.-tt*.3,s*260.+S.z))*.35);
+        if(tt<0.){   /* 碎浪線：從外面推向岸邊，越近越白、越寬 */
+          float u=clamp(1.+tt/2.4,0.,1.),b=-.06*ks*(1.-u),wd=(.005+.009*u)*ks;
+          brk+=exp(-pow((s-b)/wd,2.))*smoothstep(0.,.3,u)*(.6+.6*u)*lace*step(s,.002)*S.y/(.045*1.2);
+          brk+=smoothstep(b-.025*ks,b,s)*step(s,b)*u*u*.5*lace;}   /* 碎浪後面翻起的白沫 */
+        else{float Tr=1.25,Th=.35,Tb=2.8,f,bw=0.;
+          if(tt<Tr)f=A*(1.-pow(1.-tt/Tr,2.2));else if(tt<Tr+Th)f=A;else{bw=clamp((tt-Tr-Th)/Tb,0.,1.);f=A*(1.-bw*bw*(3.-2.*bw))-.01*ks*bw;}
+          float on=1.-smoothstep(Tr+Th+Tb-.4,Tr+Th+Tb+.3,tt);
+          float sh=smoothstep(f+.0016,f-.0016,s)*on;sheet=max(sheet,sh);thick=max(thick,clamp((f-s)/max(A,.001),0.,1.)*sh);
+          float fw=mix(.0075,.0035,bw)*ks;
+          float fw2=mix(.009,.004,bw)*ks;fw=fw2;
+          foam+=exp(-pow((s-f)/fw,2.))*lace*mix(1.2,.55,bw)*on;                       /* 前緣的泡沫 */
+          foam+=exp(-pow((s-f+.013*ks)/(.011*ks),2.))*lace*.35*(1.-bw)*on;            /* 前緣後面跟著的一片碎泡 */
+          lip=max(lip,exp(-pow((s-f-.0045*ks)/(.003*ks),2.))*(1.-bw)*on);               /* 浪舌前方一道淡淡的影子 */
+          foam+=sh*bw*smoothstep(.62,.86,vn(vec2(p.x*210.+S.z,(s-f)*1300.)))*.55;    /* 退去時拖著的細泡沫 */
+          foam+=exp(-pow((s-A)/(.0022*ks),2.))*lace*.5*step(Tr+Th,tt)*clamp(1.-(tt-Tr-Th)/3.5,0.,1.);   /* 衝到最遠處留下的一道泡沫痕 */
+          float ts=Tr+Th+Tb*clamp(1.-s/max(A,.001),0.,1.);
+          float reach=tt<Tr?f:A;   /* 浪還沒到的地方不會濕 */
+          wet=max(wet,step(0.,s)*step(s,reach)*(tt>ts?exp(-(tt-ts)/2.8):1.));}}}
+      float okS=(s>0.?ok:1.)*nearS;sheet*=okS;foam*=okS;wet*=okS;brk*=nearS;
+      if(sheet>0.){vec2 rw=vec2(vn(p*vec2(90.,160.)+vec2(uTime*.9,0.)),vn(p*vec2(120.,80.)-vec2(0.,uTime*.7)))-.5;
+        vec3 un=texture2D(uC,p+rw*vec2(.004,.0025)*sheet).rgb;c=mix(c,un,sheet*step(0.,s));
+        c=mix(c,c*vec3(.7,.92,.94),sheet*step(0.,s)*(.2+.4*thick));   /* 白沙上的薄水：偏青、透明 */
+        c+=vec3(1.,1.,.96)*smoothstep(.7,.9,rw.x+.5)*sheet*step(0.,s)*.05;}
+      c*=1.-.1*lip*okS*step(0.,s);c*=1.-.15*wet*(1.-sheet);c+=vec3(.75,.85,.95)*.035*wet*(1.-sheet);   /* 濕沙：暗一點、帶一點天空反光 */
+      c=mix(c,vec3(.98,.99,1.),clamp(foam*.9+brk*.8,0.,.95));}}
   float n=vn(p*vec2(7.,5.)+vec2(uTime*.07,uTime*.03))*.6+vn(p*vec2(17.,13.)-vec2(uTime*.05,0.))*.4;
   float br=1.+.03*sin(uTime*.19)+.02*sin(uTime*.47+1.3);
   c*=(1.+(n-.5)*.22*smoothstep(.3,.9,lum))*br;
@@ -771,13 +805,27 @@ function usePlates(P){
   for(let y=Math.max(K,Math.round(shh*.5));y<shh-K;y++)for(let x=0;x<sw;x++){const i=y*sw+x,g1=DEP.a[i]-DEP.a[i-K*sw],g2=DEP.a[i+K*sw]-DEP.a[i];DEP.f[i]=g1>T&&g2>T&&g1<.3&&g2<.3?1:0}
   for(let x=0;x<sw;x++)for(let y=shh-K;y<shh;y++)DEP.f[y*sw+x]=DEP.f[(shh-K-1)*sw+x];
   /* 水域遮罩：r＝淺灘（遮罩白＋顏色偏青藍，避免遮罩稍微偏移時蓋到沙灘）、g＝外海、b＝淺灘柔化（岸邊泡沫用）；另存一份給魚群判斷能不能游 */
-  let wmc=null;SEA.WM=null;SEA.SD=null;
+  let wmc=null;SEA.WM=null;SEA.SD=null;SEA.SF=null;
   if(P.water){const wc=mk(mw,mh),wg=wc.getContext('2d');wg.drawImage(P.water,0,0,mw,mh);const wi=wg.getImageData(0,0,mw,mh),wd=wi.data,sc=mk(mw,mh),sg2=sc.getContext('2d'),si=sg2.createImageData(mw,mh);
     for(let i=0;i<wd.length;i+=4){const m=wd[i]/255,wet=sstep(.03,.14,(cd[i+2]-cd[i])/255),S=sstep(.68,.9,m)*wet,D=sstep(.28,.42,m)*(1-sstep(.6,.72,m));
       wd[i]=S*255;wd[i+1]=D*255;wd[i+3]=255;si.data[i]=si.data[i+1]=si.data[i+2]=S*255;si.data[i+3]=255}
     sg2.putImageData(si,0,0);const sbd=blurC(sc,mw/110).getContext('2d').getImageData(0,0,mw,mh).data;
     for(let i=0;i<wd.length;i+=4)wd[i+2]=sbd[i];
     wg.putImageData(wi,0,0);wmc=blurC(wc,mw/900);
+    /* 海浪上岸用的「離岸距離場」（以圖高為單位）：沙灘上＝離淺灘多遠（正）、淺灘裡＝離沙灘多遠（負）。
+       浪只蓋到沙與泡沫（亮、低彩度、夠近），礁岩、林投、遠方的雲都不算；寫進 dw 的 G（距離）與 B（可蓋到的地方） */
+    {const dc=mk(mw,mh),dg=dc.getContext('2d');dg.drawImage(dd,0,0,mw,mh);const dpx=dg.getImageData(0,0,mw,mh).data,N=mw*mh,WT=new Uint8Array(N),SA=new Uint8Array(N);
+     const rc=mk(mw,mh),rg2=rc.getContext('2d');rg2.drawImage(P.water,0,0,mw,mh);const raw=rg2.getImageData(0,0,mw,mh).data;   /* 原始遮罩（上面的 wd 已扣掉淺灘裡的反光，不能拿來分水與沙） */
+     for(let q=0;q<N;q++){const i=q*4,r=cd[i]/255,g=cd[i+1]/255,b=cd[i+2]/255,l=.3*r+.59*g+.11*b,sat=Math.max(r,g,b)-Math.min(r,g,b);
+       WT[q]=raw[i]>70?1:0;SA[q]=!WT[q]&&l>.72&&sat<.16&&dpx[i]>115?1:0}   /* 礁岩較暗，不算沙 */
+     const dist=src=>{const D=new Float32Array(N).fill(1e9),r2=Math.SQRT2;for(let q=0;q<N;q++)if(src[q])D[q]=0;   /* 兩趟掃描的距離轉換 */
+       for(let y=0;y<mh;y++)for(let x=0;x<mw;x++){const q=y*mw+x;let v=D[q];if(x>0)v=Math.min(v,D[q-1]+1);if(y>0){v=Math.min(v,D[q-mw]+1);if(x>0)v=Math.min(v,D[q-mw-1]+r2);if(x<mw-1)v=Math.min(v,D[q-mw+1]+r2)}D[q]=v}
+       for(let y=mh-1;y>=0;y--)for(let x=mw-1;x>=0;x--){const q=y*mw+x;let v=D[q];if(x<mw-1)v=Math.min(v,D[q+1]+1);if(y<mh-1){v=Math.min(v,D[q+mw]+1);if(x<mw-1)v=Math.min(v,D[q+mw+1]+r2);if(x>0)v=Math.min(v,D[q+mw-1]+r2)}D[q]=v}
+       return D};
+     const dW=dist(WT),dS=dist(SA),fc=mk(mw,mh),fg2=fc.getContext('2d'),fi=fg2.createImageData(mw,mh);SEA.SF={w:mw,h:mh,a:new Float32Array(N)};
+     for(let q=0;q<N;q++){const v=(WT[q]?-dS[q]:dW[q])/mh,i=q*4;SEA.SF.a[q]=v;fi.data[i]=0;fi.data[i+1]=clamp(128+v*2.5*255,0,255);fi.data[i+2]=SA[q]||WT[q]?255:0;fi.data[i+3]=255}
+     fg2.putImageData(fi,0,0);const fb=blurC(fc,mw/160),fu=mk(w,h),fug=fu.getContext('2d');fug.drawImage(fb,0,0,w,h);const fd=fug.getImageData(0,0,w,h).data,dwg=dw.getContext('2d'),dwi=dwg.getImageData(0,0,w,h);
+     for(let i=0;i<fd.length;i+=4){dwi.data[i+1]=fd[i+1];dwi.data[i+2]=fd[i+2]}dwg.putImageData(dwi,0,0)}
     const s3=mk(sw,shh),g3=s3.getContext('2d');g3.drawImage(wmc,0,0,sw,shh);const d3=g3.getImageData(0,0,sw,shh).data;SEA.WM=new Float32Array(sw*shh);for(let i=0;i<sw*shh;i++)SEA.WM[i]=d3[i*4]/255;
     /* 乾沙：亮、低彩度、偏暖（排除偏藍的泡沫）、夠近，而且上方幾格也不是水（不在浪打得到的地方） */
     const s4=mk(sw,shh),g4=s4.getContext('2d');g4.drawImage(c,0,0,sw,shh);const d4=g4.getImageData(0,0,sw,shh).data;SEA.SD=new Float32Array(sw*shh);
@@ -788,7 +836,7 @@ function usePlates(P){
     const s6=mk(sw,shh),g6=s6.getContext('2d');g6.drawImage(wmc,0,0,sw,shh);const d6=g6.getImageData(0,0,sw,shh).data;STR=new Float32Array(sw*shh);for(let i=0;i<sw*shh;i++)STR[i]=d6[i*4]/255}
   for(const k in TX)if(TX[k]&&k!=='A'&&k!=='N'&&k!=='K')gl.deleteTexture(TX[k]);
   TX.C=tex(c);TX.B=tex(bl);TX.D=tex(dd);TX.W=tex(dw);TX.R=tex(rayMask);TX.G=tex(bloom);TX.F=tex(P.fg||mk(2,2));TX.M=tex(wmc||mk(2,2));
-  PL={w,h,focus:P.focus,light:P.light,glow:P.glow||P.center,rays:P.rays,haze:P.haze,dof:P.dof??.92,center:P.center,hasF:P.fg?1:0,hasM:wmc&&!STR&&MAXTU>8?1:0,str:!!STR,proc:!!P.proc,
+  PL={w,h,focus:P.focus,light:P.light,glow:P.glow||P.center,rays:P.rays,haze:P.haze,dof:P.dof??.92,center:P.center,hasF:P.fg?1:0,hasM:wmc&&!STR&&MAXTU>8?1:0,surf:P.surf||0,str:!!STR,proc:!!P.proc,
     fogC:P.fogC||[1,.9,.75],tw:P.tw??1,dust:P.dust??.04,bloom:P.bloom??1};
 }
 /* 中景兩根楓枝的位置：A 從右側伸入、B 從左側伸入；支點＝樹枝根部（圖中 x=1 或 0、y≈.27） */
@@ -1008,7 +1056,21 @@ async function seaAtlas(){if(SEA.tex||SEA.loading)return;SEA.loading=true;
   SEA.tex=tex(c,true,true);const r=(x,y,w,h)=>[x/2048,y/1024,w/2048,h/1024];
   SEA.R={t:slots.map(([x,y])=>r(x,y,512,512)),b:r(528,528,140,256),s:r(688,528,70,256),c:[0,1,2,3].map(f=>r(800+f*128,528,128,128))}}
 /* 魚：好幾群大小不一的小魚群＋幾隻落單的；藍魚少、銀魚多 */
-function seaReset(){SEA.fish=[];SEA.schools=[];SEA.turtles=[];SEA.crabs=[];SEA.rings.fill(0);if(!SEA.WM)return;
+/* ---------- 海浪上岸：一份浪的時間表，畫面（shader 的 uSurf）與聲音（beachAudio）都照它走 ----------
+   每 6–9 秒一道浪，大約每 4 道有一道特別大；tb＝浪碎在岸邊的時間，sk＝斜著上岸（正＝左邊先到）。
+   一道浪：碎浪線 2.4 秒推向岸邊 → 1.25 秒衝上沙灘（越衝越慢）→ 停 0.35 秒 → 2.8 秒退回去 → 濕沙幾秒後變乾 */
+const SURF={w:[],u:new Float32Array(12),id:0,Tr:1.25,Th:.35,Tb:2.8};
+function surfStep(){const S=SURF;let last=S.w.length?S.w[S.w.length-1].tb:time+1.2;
+  while(last<time+16){const n=S.id++;if(S.w.length)last+=rand(6,9);S.w.push({id:n,tb:last,A:n%4===3?rand(1.25,1.45):rand(.6,1.05),seed:rand(0,60),sk:rand(-.9,.9)})}
+  S.w=S.w.filter(w=>time-w.tb<13);
+  const act=S.w.filter(w=>w.tb-time<2.6).slice(-3);S.u.fill(0);const k=PL.surf||0;
+  act.forEach((w,i)=>S.u.set([time-w.tb,w.A*k,w.seed,w.sk],i*4))}
+/* 某一點上，浪此刻衝到哪裡（和 shader 同一個公式；給沙蟹判斷要不要逃） */
+function surfFront(xn,ks){let f=-1;for(let i=0;i<3;i++){const u=SURF.u,A=u[i*4+1]*ks;if(A<=0)continue;const tt=u[i*4]-u[i*4+3]*(xn-.5),{Tr,Th,Tb}=SURF;
+  if(tt<0)continue;let g;if(tt<Tr)g=A*(1-Math.pow(1-tt/Tr,2.2));else if(tt<Tr+Th)g=A;else{const q=clamp((tt-Tr-Th)/Tb,0,1);g=A*(1-q*q*(3-2*q))}f=Math.max(f,g)}return f}
+const surfAt=(x,y)=>{const F=SEA.SF;if(!F)return 1;const u=x/W*MAP[0]+MAP[2],v=y/H*MAP[1]+MAP[3];return F.a[clamp(Math.floor(v*F.h),0,F.h-1)*F.w+clamp(Math.floor(u*F.w),0,F.w-1)]};
+const surfK=(x,y)=>.55+.65*sstep(.45,.95,depthAt(x,y));   /* 近大遠小 */
+function seaReset(){SURF.w=[];SURF.u.fill(0);SEA.fish=[];SEA.schools=[];SEA.turtles=[];SEA.crabs=[];SEA.rings.fill(0);if(!SEA.WM)return;
   const sm=W<720,G=[['s',sm?8:11,.38],['s',sm?6:8,.45],['s',sm?0:6,.34],['b',sm?3:4,.48],['b',sm?0:3,.52],['s',1,.42],['s',1,.4],['b',1,.5],['s',sm?0:1,.44]];
   const used=[];
   G.forEach(([sp,n,k])=>{if(!n)return;let p;for(let j=0;j<12;j++){p=waterPt();if(used.every(q=>Math.hypot(q[0]-p[0],q[1]-p[1])>140))break}used.push(p);
@@ -1036,10 +1098,13 @@ function stroke(ph){if(ph<.32){const q=ph/.32,e=q*q*(3-2*q);return{f:lerp(.75,-.
   if(ph<.58)return{f:-.6,sx:.9,th:0};const q=(ph-.58)/.42,e=q*q*(3-2*q);return{f:lerp(-.6,.75,e),sx:1-.08*Math.sin(Math.PI*q),th:0}}
 /* 沙蟹：只待在乾沙上；橫著快跑一小段 → 停一下 → 再跑，偶爾鑽進沙裡，過一會從別處冒出來 */
 const sandAt=(x,y)=>SEA.SD&&x>=0&&x<W&&y>=0&&y<H?SEA.SD[dIdx(x,y)]:0;
-function sandPt(){for(let i=0;i<80;i++){const x=rand(.04,.96)*W,y=rand(.4,.99)*H;if(sandAt(x,y)>.9&&sandAt(x+16,y)>.9&&sandAt(x-16,y)>.9&&sandAt(x,y+9)>.9&&sandAt(x,y-9)>.9)return[x,y]}return null}
+function sandPt(){for(let i=0;i<80;i++){const x=rand(.04,.96)*W,y=rand(.4,.99)*H;if((!PL.surf||surfAt(x,y)>(PL.surf||0)*1.5*surfK(x,y)+.02)&&sandAt(x,y)>.9&&sandAt(x+16,y)>.9&&sandAt(x-16,y)>.9&&sandAt(x,y+9)>.9&&sandAt(x,y-9)>.9)return[x,y]}return null}
 function crabStep(C,dt){C.t+=dt;
   if(C.st==='gone'){if(C.t>C.dur){const p=sandPt();if(!p){C.t=0;return}Object.assign(C,{x:p[0],y:p[1],face:Math.PI/2+rand(-.6,.6),st:'emerge',t:0,dur:rand(.5,.9),al:0,ph:0,sz:rand(.8,1.2),seed:rand(0,9)})}return}
   const s=seaS(C.x,C.y);
+  if(PL.surf&&SEA.SF&&(C.st==='pause'||C.st==='run')){const ks=surfK(C.x,C.y),f=surfFront(C.x/W,ks),sv=surfAt(C.x,C.y);
+    if(f>0&&sv<f+.025*ks){const g=surfAt(C.x,C.y-12)-surfAt(C.x,C.y+12),h=surfAt(C.x+12,C.y)-surfAt(C.x-12,C.y);   /* 往離岸距離變大的方向 */
+      C.mv=Math.atan2(g>0?-1:1,h*3)+rand(-.3,.3);C.spd=rand(150,210);C.st='flee';C.t=0;C.dur=rand(.6,1)}}
   if(C.st==='emerge'){C.al=Math.min(1,C.t/C.dur);if(C.t>C.dur){C.st='pause';C.t=0;C.dur=rand(.8,4)}}
   else if(C.st==='pause'){C.face+=Math.sin(time*1.7+C.seed)*.25*dt;if(C.t>C.dur){if(Math.random()<.12){C.st='hide';C.t=0}
       else{C.mv=C.face+(Math.random()<.5?1:-1)*Math.PI/2+rand(-.25,.25);C.spd=rand(80,150);C.st='run';C.t=0;C.dur=rand(.3,1.1)}}}
@@ -1048,6 +1113,7 @@ function crabStep(C,dt){C.t+=dt;
     if(C.t>C.dur){if(C.st==='flee'){C.st='hide';C.t=0}else{C.st='pause';C.t=0;C.dur=rand(1,5)}}}
   else if(C.st==='hide'){C.al=Math.max(0,1-C.t/.5);if(C.t>.5){C.st='gone';C.t=0;C.dur=rand(3,9)}}}
 function seaStep(dt){
+  if(PL.surf)surfStep();
   for(const C of SEA.crabs)crabStep(C,dt);
   const F=SEA.fish;
   for(const S of SEA.schools)if(time>S.nt){const c=F.filter(f=>SEA.schools[f.s]===S);const cx=c.reduce((a,f)=>a+f.x,0)/(c.length||1),cy=c.reduce((a,f)=>a+f.y,0)/(c.length||1);
@@ -1155,6 +1221,7 @@ function render(){
   bind(U.uK,TX.K||TX.F,7);gl.uniform1f(U.uHasK,TX.K?1:0);const KL=branchLayout();gl.uniform4fv(U['uKR[0]'],KL.r);gl.uniform2fv(U['uKP[0]'],KL.p);gl.uniform1f(U.uWP,BR.wp);gl.uniform1f(U.uWS,BR.ws||0);gl.uniform1f(U.uSw,SCENES[SC].sway||1);gl.uniform1f(U.uCan,RM?0:SCENES[SC].canopy||0);gl.uniform1f(U.uBl,PL.bloom??1);gl.uniform1f(U.uStr,PL.str&&MAXTU>8?1:0);gl.uniform1f(U.uFocus,PL.focus);gl.uniform1f(U.uTime,time);gl.uniform1f(U.uHasF,PL.hasF);gl.uniform1f(U.uHaze,PL.haze);gl.uniform1f(U.uAsp,PL.w/PL.h);gl.uniform1f(U.uDof,PL.dof);
   gl.uniform3fv(U.uFogC,PL.fogC);gl.uniform1f(U.uTw,PL.tw);gl.uniform1f(U.uHasM,PL.hasM);if(MAXTU>8)bind(U.uM,TX.M,8);
   for(let i=0;i<6;i++){RNG[i*4]=SEA.rings[i*4];RNG[i*4+1]=SEA.rings[i*4+1];RNG[i*4+2]=SEA.rings[i*4+3]?time-SEA.rings[i*4+2]:-1;RNG[i*4+3]=SEA.rings[i*4+3]}gl.uniform4fv(U['uRing[0]'],RNG);
+  gl.uniform1f(U.uSurfOn,SEA.on&&PL.hasM&&PL.surf&&SEA.SF?1:0);gl.uniform4fv(U['uSurf[0]'],SURF.u);
   gl.drawArrays(gl.TRIANGLES,0,6);gl.disableVertexAttribArray(ap);
   /* 3) 海洋生物 */
   if(SEA.on&&SEA.tex&&PL.hasM){seaQuads();if(cn){gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.useProgram(CP);gl.bindBuffer(gl.ARRAY_BUFFER,cbuf);gl.bufferSubData(gl.ARRAY_BUFFER,0,CB.subarray(0,cn*14));
@@ -1206,7 +1273,7 @@ function buildAudio(A,kind='maple'){
       lfo.frequency.value=rate;lg.gain.value=.03;lfo.connect(lg).connect(G.gain);lfo.start();loops.push(lfo)}
     const src=(b,t,off,dur)=>{const s=A.createBufferSource();s.buffer=b;s.start(t,off);s.stop(t+dur);return s};
     /* 2 一道道湧浪：漸強湧近 → 碎在岸邊 → 柔和地「唰——」退去；尾巴拖得比間隔長，前後重疊 */
-    function wave(t){const pan=rr(-.35,.35),big=rr(.75,1.15)*.6,T=rr(1.9,2.8),e=t+T;
+    function wave(t,big=rr(.75,1.15)*.6,T=rr(1.9,2.8),pan=rr(-.35,.35)){const e=t+T;
       const f1=filt('lowpass',280,.45),g1=A.createGain();f1.frequency.setValueAtTime(280,t);f1.frequency.exponentialRampToValueAtTime(1500,e);f1.frequency.exponentialRampToValueAtTime(420,e+4.5);
       g1.gain.setValueAtTime(.0001,t);g1.gain.exponentialRampToValueAtTime(.5*big,e);g1.gain.exponentialRampToValueAtTime(.0001,e+5.5);
       src(pink,t,rr(0,4),T+5.6).connect(f1).connect(g1);panTo(g1,pan*.5,master);
@@ -1224,7 +1291,12 @@ function buildAudio(A,kind='maple'){
       for(let g=0;g<groups;g++){const n=2+(R()*2|0);for(let i=0;i<n;i++){tone(t+x,.11,[2500,3300,3000,2600].map(f=>f*k),rr(.035,.05),pan,tBus,.35);x+=rr(.14,.22)}x+=rr(.5,1.2)}
       return x}
     let nextWave=A.currentTime+rr(.3,1.5),nextEv=A.currentTime+rr(6,12);
-    function sched(until){while(nextWave<until){wave(nextWave);nextWave+=rr(4.5,7)}
+    const heard=new Set();
+    function sched(until){const now=A.currentTime;
+      if(SURF.w.length){for(const w of SURF.w){if(heard.has(w.id))continue;const brk=now+(w.tb-time),T=1.9+.6*clamp(w.A-.6,0,1),st=Math.max(now,brk-T);
+          if(st>until)continue;heard.add(w.id);if(brk-st<.5)continue;   /* 來不及就跳過這一道 */
+          wave(st,.6*clamp(.5+.45*w.A,.75,1.2),brk-st,clamp(-w.sk*.4,-.4,.4))}}   /* 左邊先到的浪，聲音也偏左 */
+      else while(nextWave<until){wave(nextWave);nextWave+=rr(4.5,7)}
       while(nextEv<until){const d=terns(nextEv);nextEv+=d+rr(12,26)}}
     wind.start();loops.push(wind);
     return{A,master,lp,wg,rust,sched,skip:t=>{if(nextWave<t)nextWave=t+rr(.5,2);if(nextEv<t)nextEv=t+rr(5,10)},
@@ -1755,7 +1827,7 @@ async function boot(){
   const frame=now=>{const dt=Math.min(.05,(now-last)/1000);last=now;step(dt);render();audioTick();requestAnimationFrame(frame)};
   render();requestAnimationFrame(()=>{$('veil').classList.add('off');requestAnimationFrame(frame);setTimeout(()=>{if(startOpen)setOpen(true);else orb.classList.add('call')},RM?0:1300)});
   let rt=0;addEventListener('resize',()=>{resize();clearTimeout(rt);rt=setTimeout(()=>{plates();gnatReset()},250)});   /* 羽蟲群的中心是螢幕座標 */
-  if(qp.has('debug'))window.__card={SEA,step,render,gust,seaTap,buildAudio,setScene,XF,get time(){return time},get leaves(){return leaves},get PL(){return PL},get STR(){return STR},get gnats(){return gnats},get nv(){return nv},dIdx};   /* 測試用：?debug 時可從主控台快轉模擬 */
+  if(qp.has('debug'))window.__card={SEA,step,render,gust,seaTap,buildAudio,setScene,XF,get time(){return time},get leaves(){return leaves},get PL(){return PL},get STR(){return STR},get gnats(){return gnats},SURF,surfFront,surfAt,get nv(){return nv},dIdx};   /* 測試用：?debug 時可從主控台快轉模擬 */
 }
 setTimeout(()=>boot().catch(e=>{console.error(e);$('veil').textContent='場景載入失敗：'+e.message}),30);
 }
