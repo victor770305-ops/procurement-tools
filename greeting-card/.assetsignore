@@ -5,4 +5,7 @@ wrangler.jsonc
 assets/sakura/branch-a.png
 assets/sakura/branch-b.png
 tools/
-assets/forest/
+assets/forest/branch-a.png
+assets/forest/branch-b.png
+assets/forest/depth-gpt.png
+assets/forest/depth-portrait-gpt.png
