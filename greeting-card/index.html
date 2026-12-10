@@ -180,7 +180,7 @@ opacity:0;transform:translateY(-4px);transition:opacity .2s,transform .45s var(-
 <button class="ibtn press" id="menuBtn" aria-haspopup="menu" aria-expanded="false" aria-controls="menu" aria-label="選單"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5.5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="18.5" cy="12" r="1.7"/></svg></button>
 <div class="menu" id="menu" role="menu" aria-label="賀卡選單" inert>
 <span class="menu-hl" aria-hidden="true"></span>
-<div class="menu-hd"><b><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 1.5l1.7 4 3-1.4-.8 4 3.8-.9-1.8 3.4 3.1 1.5-4.6 1.6.6 2.4-3.7-1.1L12.4 22h-.8l-.9-7.9-3.7 1.1.6-2.4-4.6-1.6 3.1-1.5-1.8-3.4 3.8.9-.8-4 3 1.4z"/></svg>四季風景賀卡</b><small>V1.4.0 · 作者 Victor</small></div>
+<div class="menu-hd"><b><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 1.5l1.7 4 3-1.4-.8 4 3.8-.9-1.8 3.4 3.1 1.5-4.6 1.6.6 2.4-3.7-1.1L12.4 22h-.8l-.9-7.9-3.7 1.1.6-2.4-4.6-1.6 3.1-1.5-1.8-3.4 3.8.9-.8-4 3 1.4z"/></svg>四季風景賀卡</b><small>V1.5.0 · 作者 Victor</small></div>
 <button class="mi" id="edit" role="menuitem" style="--i:0"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z M13.5 6.5l4 4"/></svg><span>編輯賀卡</span></button>
 <button class="mi" id="sound" role="menuitemcheckbox" aria-checked="false" style="--i:1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10v4h4l5 4V6L8 10z"/><path d="M16.5 8.5a5 5 0 0 1 0 7"/></svg><span>微風環境音</span><span class="sw" aria-hidden="true"><i></i></span></button>
 <button class="mi" id="reset" role="menuitem" style="--i:2" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h11a5 5 0 0 1 0 10H8"/><path d="M8 5L4 9l4 4"/></svg><span>還原預設文字</span></button>
@@ -230,9 +230,9 @@ const SCENES={
     card:{to:'致 親愛的你',title:'海風吹來，\n想起你。',msg:'午後的海是透明的藍，\n浪一次一次輕輕靠岸，\n像我想對你說的話。',from:'— 在海邊寫給你',seal:'夏海'}},
   sakura:{ok:false,kind:'sakura',leaves:true,branches:'assets/sakura/branches.png',label:'春・櫻花小徑',hint:'輕點畫面，吹落一陣花瓣雨',
     /* 飄落物換成花瓣：數量是楓葉的 2.6 倍、比較小、落得慢、翻得快；sway＝樹枝與樹冠擺幅 */
-    fall:{n:3.4,sz:.5,min:4,v:.62,spin:1.7,gust:2.5},sway:1.6,canopy:1,
+    bLow:.95,fall:{n:3.4,sz:.5,min:4,v:.62,spin:1.7,gust:2.5},sway:1.6,canopy:1,
     assets:{
-      landscape:{color:'assets/sakura/scene.jpg',depth:'assets/sakura/depth.png',fg:'assets/sakura/fg.png',focus:.62,light:[.78,.5],glow:[.77,.55],haze:.04,dof:.3,center:[.55,.55],fogC:[1,.93,.95],tw:.5,dust:.05,rays:[1.6,.18],bloom:.25,rayR:.2},
+      landscape:{color:'assets/sakura/scene.jpg',depth:'assets/sakura/depth.png',fg:'assets/sakura/fg.png',stream:'assets/sakura/stream.png',focus:.62,light:[.78,.5],glow:[.77,.55],haze:.04,dof:.3,center:[.55,.55],fogC:[1,.93,.95],tw:.5,dust:.05,rays:[1.6,.18],bloom:.25,rayR:.2},
       portrait:{color:'assets/sakura/scene-portrait.jpg',depth:'assets/sakura/depth-portrait.png',fg:'assets/sakura/fg-portrait.png',focus:.62,light:[.68,.44],glow:[.68,.46],haze:.04,dof:.3,center:[.5,.55],fogC:[1,.93,.95],tw:.5,dust:.05,rays:[1.6,.18],bloom:.25,rayR:.2,
         fallback:'landscape',fallbackCenter:[.7,.55]}},
     card:{to:'致 親愛的你',title:'櫻花開了，\n想起你。',msg:'春風把整條小路吹成了粉色，\n每一片落下的花瓣，\n都是想對你說的話。',from:'— 在櫻花樹下寫給你',seal:'春櫻'}}
@@ -489,7 +489,7 @@ const HDR='#ifdef GL_FRAGMENT_PRECISION_HIGH\nprecision highp float;\n#else\npre
 const NOISE='float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1.,0.)),f.x),mix(h(i+vec2(0.,1.)),h(i+vec2(1.,1.)),f.x),f.y);}float h1(float x){return fract(sin(x*127.1)*43758.5453);}float vn1(float x){float i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(h1(i),h1(i+1.),f);}';
 const VS_S='attribute vec2 aP;varying vec2 vUv;void main(){vUv=vec2(aP.x*.5+.5,.5-aP.y*.5);gl_Position=vec4(aP,0.,1.);}';
 const FS_S=HDR+NOISE+`
-uniform sampler2D uC,uB,uD,uF,uG,uW,uR,uK,uM;uniform float uHasM,uTw;uniform vec3 uFogC;uniform vec4 uRing[6];uniform vec4 uKR[2],uKB;uniform vec2 uKP[2];uniform float uHasK;uniform vec2 uL1s,uL2s,uRK;uniform float uSA;uniform vec4 uMap;uniform vec2 uOff,uLight,uRes,uCtr;uniform float uFocus,uTime,uHasF,uHaze,uAsp,uDof,uZ,uWP,uWS,uSw,uCan,uBl;uniform vec2 uZB[2];varying vec2 vUv;
+uniform sampler2D uC,uB,uD,uF,uG,uW,uR,uK,uM;uniform float uHasM,uTw;uniform vec3 uFogC;uniform vec4 uRing[6];uniform vec4 uKR[2],uKB;uniform vec2 uKP[2];uniform float uHasK;uniform vec2 uL1s,uL2s,uRK;uniform float uSA;uniform vec4 uMap;uniform vec2 uOff,uLight,uRes,uCtr;uniform float uFocus,uTime,uHasF,uHaze,uAsp,uDof,uZ,uWP,uWS,uSw,uCan,uBl,uStr;uniform vec2 uZB[2];varying vec2 vUv;
 vec2 warp(vec2 u,float d){return u-(uOff+(u-uCtr)*uZ)*(d-uFocus);}
 /* 中景楓枝（獨立去背的一層）：繞著伸入畫面那端的根部擺動，末端上下起伏最多；葉子一叢叢輕輕晃 */
 vec4 branch(vec2 s,vec4 R,vec2 P,vec2 B,float side){
@@ -530,16 +530,28 @@ void main(){
     float sl=cos(x/lam*6.2832)*env*amp;gS+=normalize(rd+1e-5)*sl;
     spl+=Q.w*exp(-r*r*9000.)*max(0.,1.-t*2.2);}}
   gS*=wa;spl*=wa;pc+=gS*vec2(.0042,.0028);float rg=0.;
+  /* 溪流（uStr）：遮罩 r＝溪水。水流方向＝深度變近的方向（從遠處往鏡頭流）；
+     兩組錯開半個週期的流動噪音交替淡入淡出，水紋一直往下游走但不會越拉越長；越遠波紋越細 */
+  float stm=0.,sg=0.;
+  if(uStr>0.){stm=smoothstep(.2,.7,texture2D(uM,p).r)*uStr;
+    if(stm>0.){vec2 e=vec2(.006,0.);vec2 gd=vec2(texture2D(uW,p+e.xy).r-texture2D(uW,p-e.xy).r,texture2D(uW,p+e.yx).r-texture2D(uW,p-e.yx).r);
+      vec2 fd=normalize(gd+vec2(-.0005,.001));float zs=1./(d+.15),ph1=fract(uTime*.22),ph2=fract(uTime*.22+.5),w1=1.-abs(ph1*2.-1.);
+      vec2 b0=p*vec2(uAsp,1.)*zs;
+      vec2 q1=b0*vec2(26.,40.)-fd*ph1*7.,q2=b0*vec2(26.,40.)-fd*ph2*7.+vec2(3.7,1.3);
+      float f1=vn(q1)*.6+vn(q1*2.3+1.7)*.4,f2=vn(q2)*.6+vn(q2*2.3+1.7)*.4,fn=mix(f2,f1,w1);
+      pc+=(fn-.5)*vec2(.006,.004)*stm/zs*2.;
+      sg=pow(clamp(fn,0.,1.),5.)*stm;}}
   /* 背景只有一張照片：樹冠不做位移（位移會拉扯到旁邊的鳥居與背景，看起來像整塊被扯動）
      風改用「光」來表現：葉片翻動時陽光一閃一閃，見下方的閃爍 */
   float sm=(satB(p)*2.+satB(p+vec2(.018,0.))+satB(p-vec2(.018,0.))+satB(p+vec2(0.,.018))+satB(p-vec2(0.,.018)))/6.;
   float leafM=smoothstep(.1,.3,sm)*(1.-smoothstep(.5,.8,vUv.y));
   /* 櫻花：整片樹冠隨風輕輕擺動（只動畫面上半部、離地越高動得越多，樹根與小徑不動；位移場很平滑，不會撕裂） */
-  if(uCan>0.){float hy=(1.-smoothstep(.12,.72,p.y))*smoothstep(.0,.06,d)*uCan;
+  if(uCan>0.){float hy=(1.-smoothstep(.12,.72,p.y))*smoothstep(.0,.06,d)*uCan*(1.-stm);
     vec2 cw=vec2(vn(p*vec2(2.6,2.)+vec2(uWP*.22,uTime*.05))-.5,vn(p*vec2(2.,2.6)+vec2(7.,uWP*.18))-.5);
     pc+=(cw*vec2(.009,.006)*(.45+uWS)+vec2(uZB[0].x*.0035+uZB[1].y*.002,0.))*hy;}
   c=texture2D(uC,pc).rgb;vec3 b=texture2D(uB,pc).rgb;
   c=mix(c,b,smoothstep(.07,.5,abs(d-uFocus))*uDof);
+  if(stm>0.){c=mix(c,c*vec3(.96,.99,1.02),stm*.3);c+=vec3(1.,.97,.95)*sg*1.4;}
   float lum=dot(c,vec3(.3,.59,.11));
   /* 葉片翻動的閃光：固定位置的小點各自明暗（兩層細噪音朝不同方向移動後相乘，不會整片流動），起風時更快更亮 */
   float tw=vn(p*vec2(140.,105.)+vec2(uWP*.9,0.))*vn(p*vec2(118.,150.)-vec2(0.,uWP*.75))-.25;
@@ -646,7 +658,7 @@ void main(){
   gl_FragColor=vec4(c.rgb,c.a*(1.-add))*vA.x*occ*g;
 }`;
 
-let W=0,H=0,DPR=1,PL=null,TX={},SP,LP,RP,qb,lb,DEP=null,RT=null;
+let STR=null,W=0,H=0,DPR=1,PL=null,TX={},SP,LP,RP,qb,lb,DEP=null,RT=null;
 function shd(t,s){const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(o));return o}
 function prog(v,f){const p=gl.createProgram();gl.attachShader(p,shd(gl.VERTEX_SHADER,v));gl.attachShader(p,shd(gl.FRAGMENT_SHADER,f));gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(p));
   const u={};const n=gl.getProgramParameter(p,gl.ACTIVE_UNIFORMS);for(let i=0;i<n;i++){const a=gl.getActiveUniform(p,i);u[a.name]=gl.getUniformLocation(p,a.name)}p.u=u;return p}
@@ -690,14 +702,17 @@ function usePlates(P){
     const s4=mk(sw,shh),g4=s4.getContext('2d');g4.drawImage(c,0,0,sw,shh);const d4=g4.getImageData(0,0,sw,shh).data;SEA.SD=new Float32Array(sw*shh);
     for(let y=10;y<shh;y++)for(let x=0;x<sw;x++){const i=y*sw+x,r=d4[i*4]/255,gg=d4[i*4+1]/255,b=d4[i*4+2]/255,l=.3*r+.59*gg+.11*b,sat=Math.max(r,gg,b)-Math.min(r,gg,b);
       SEA.SD[i]=l>.74&&sat<.13&&r>=b-.01&&DEP.a[i]>.6&&SEA.WM[i]<.05&&SEA.WM[i-6*sw]<.05&&SEA.WM[i-10*sw]<.05?1:0}}
+  /* 溪流遮罩（白＝溪水）：貼圖放在 uM（海邊才用水域遮罩，兩者不會同時出現）；另存一份給花瓣判斷有沒有落在水上 */
+  STR=null;if(P.stream&&!wmc){const sc5=mk(mw,mh),g5=sc5.getContext('2d');g5.drawImage(P.stream,0,0,mw,mh);wmc=blurC(sc5,mw/700);
+    const s6=mk(sw,shh),g6=s6.getContext('2d');g6.drawImage(wmc,0,0,sw,shh);const d6=g6.getImageData(0,0,sw,shh).data;STR=new Float32Array(sw*shh);for(let i=0;i<sw*shh;i++)STR[i]=d6[i*4]/255}
   for(const k in TX)if(TX[k]&&k!=='A'&&k!=='N'&&k!=='K')gl.deleteTexture(TX[k]);
   TX.C=tex(c);TX.B=tex(bl);TX.D=tex(dd);TX.W=tex(dw);TX.R=tex(rayMask);TX.G=tex(bloom);TX.F=tex(P.fg||mk(2,2));TX.M=tex(wmc||mk(2,2));
-  PL={w,h,focus:P.focus,light:P.light,glow:P.glow||P.center,rays:P.rays,haze:P.haze,dof:P.dof??.92,center:P.center,hasF:P.fg?1:0,hasM:wmc&&MAXTU>8?1:0,proc:!!P.proc,
+  PL={w,h,focus:P.focus,light:P.light,glow:P.glow||P.center,rays:P.rays,haze:P.haze,dof:P.dof??.92,center:P.center,hasF:P.fg?1:0,hasM:wmc&&!STR&&MAXTU>8?1:0,str:!!STR,proc:!!P.proc,
     fogC:P.fogC||[1,.9,.75],tw:P.tw??1,dust:P.dust??.04,bloom:P.bloom??1};
 }
 /* 中景兩根楓枝的位置：A 從右側伸入、B 從左側伸入；支點＝樹枝根部（圖中 x=1 或 0、y≈.27） */
-function branchLayout(){const pt=H>W*1.05,wA=(pt?.8:.4)*W,wB=(pt?.72:.3)*W,hA=wA*683/1024,hB=wB*683/1024,
-    pA=.3*H,pB=(pt?.16:.78)*H,   /* 橫式：A 在右側中段、B 在左下（避開左上的賀卡文字）；直式：A 在右、B 在左上 */xA=W*1.01-wA,xB=-.01*W,yA=pA-.267*hA,yB=pB-.271*hB;
+function branchLayout(){const pt=H>W*1.05,bl=SCENES[SC].bLow,wA=(pt?.8:.4)*W,wB=(pt?.72:bl?.26:.3)*W,hA=wA*683/1024,hB=wB*683/1024,
+    pA=.3*H,pB=(pt?.16:bl||.78)*H,   /* bLow：櫻花把左下的枝壓低、縮小，讓出溪面 */   /* 橫式：A 在右側中段、B 在左下（避開左上的賀卡文字）；直式：A 在右、B 在左上 */xA=W*1.01-wA,xB=-.01*W,yA=pA-.267*hA,yB=pB-.271*hB;
   return{r:[xA/W,yA/H,wA/W,hA/H,xB/W,yB/H,wB/W,hB/H],p:[(xA+wA)/W,pA/H,xB/W,pB/H]}}
 const loadImg=src=>new Promise(r=>{const i=new Image();i.onload=()=>r(i);i.onerror=()=>r(null);i.src=src});
 function loadBranches(){const want=SC,src=SCENES[SC].branches;if(TX.K){gl.deleteTexture(TX.K);TX.K=null}
@@ -708,8 +723,8 @@ async function plates(){
   const AS=SCENES[SC].assets;let A=AS[o],img=await loadImg(A.color);
   if(!img&&A.fallback){img=await loadImg(AS[A.fallback].color);if(img)A={...AS[A.fallback],center:A.fallbackCenter}}
   if(img){
-    const[dimg,fimg,wimg]=await Promise.all([loadImg(A.depth),A.fg?loadImg(A.fg):null,A.water?loadImg(A.water):null]);
-    usePlates({...A,color:img,depth:dimg||fakeDepth(img.width,img.height,A),fg:fimg,water:wimg});
+    const[dimg,fimg,wimg,simg]=await Promise.all([loadImg(A.depth),A.fg?loadImg(A.fg):null,A.water?loadImg(A.water):null,A.stream?loadImg(A.stream):null]);
+    usePlates({...A,color:img,depth:dimg||fakeDepth(img.width,img.height,A),fg:fimg,water:wimg,stream:simg});
   }else{
     const L=clamp(Math.max(W,H)*Math.min(devicePixelRatio||1,2),1200,1900),pw=o==='portrait'?Math.round(L*2/3):L,ph=o==='portrait'?L:Math.round(L*2/3);
     usePlates(paint(pw,ph));
@@ -826,10 +841,22 @@ function step(dt){
         if(d2<r*r){const f=1-Math.sqrt(d2)/r;L.vx+=ptr.vx*f*.05;L.vy+=ptr.vy*f*.035;L.wrx+=Math.sign(L.wrx||1)*f*Math.min(5,Math.hypot(ptr.vx,ptr.vy)*.003)}}
       L.x+=L.vx*dt;L.y+=L.vy*dt;
       if(((L.t*60)|0)%4===0)L.gy=groundY(L);
-      if(L.vy>0&&L.y>=L.gy-2&&L.gy<H){L.st=1;L.t=0;L.y=L.gy;L.svx=L.vx*.5;L.face=Math.cos(L.rx)*Math.cos(L.ry)<0?-1:1;L.rz=L.rz0+Math.cos(L.ph)*.75;L.hold=rand(28,50)}
+      if(L.vy>0&&L.y>=L.gy-2&&L.gy<H){L.st=1;L.t=0;L.y=L.gy;L.svx=L.vx*.5;L.wat=STR&&STR[dIdx(L.x,L.y)]>.6?1:0;if(L.wat){L.hold=rand(14,24);L.svx=0}L.face=Math.cos(L.rx)*Math.cos(L.ry)<0?-1:1;L.rz=L.rz0+Math.cos(L.ph)*.75;L.hold=rand(28,50)}
       if(L.y>H+80||L.x<-W*.3||L.x>W*1.3)L.dead=1;
-    }else{L.x+=L.svx*dt;L.svx*=Math.exp(-dt*4);L.rz+=L.svx*dt*.004;if(L.t>L.hold)L.a-=dt/6;if(L.a<=0)L.dead=1}
+    }else if(L.wat){   /* 漂在溪上：沿著水流方向（深度變近的方向）往下游漂，邊漂邊慢慢打轉 */
+      const i=dIdx(L.x,L.y),k=3,gx=(DEP.a[Math.min(i+k,DEP.a.length-1)]-DEP.a[Math.max(i-k,0)]),gy=(DEP.a[Math.min(i+k*DEP.w,DEP.a.length-1)]-DEP.a[Math.max(i-k*DEP.w,0)]),gl2=Math.hypot(gx,gy)||1,
+        sp=(14+30*L.d)*(.8+.2*Math.sin(L.t*1.3+L.ph));
+      const nx=L.x+(gx/gl2*.9-.25)*sp*dt,ny=L.y+(gy/gl2*.9+.2)*sp*dt,ok=(x,y)=>STR[dIdx(x,y)]>.35;
+      if(ok(nx,ny)){L.x=nx;L.y=ny}else if(ok(L.x,ny)){L.y=ny}else if(ok(nx,L.y)){L.x=nx}else if(ok(L.x-sp*dt,L.y+sp*dt*.5)){L.x-=sp*dt;L.y+=sp*dt*.5}   /* 碰到岸邊就順著岸滑 */
+      L.gd=depthAt(L.x,L.y);if(L.t<1.2&&L.a<1)L.a=Math.min(1,L.a+dt);
+      L.rz+=Math.sin(L.t*.7+L.ph)*.4*dt;if(L.t>L.hold||L.y>H+10)L.a-=dt/3;if(L.a<=0)L.dead=1}
+    else{L.x+=L.svx*dt;L.svx*=Math.exp(-dt*4);L.rz+=L.svx*dt*.004;if(L.t>L.hold)L.a-=dt/6;if(L.a<=0)L.dead=1}
   }
+  /* 溪上隨時漂著幾片花瓣：不夠時從溪流上游（較遠的水面）放一片下來 */
+  if(STR&&SCENES[SC].leaves&&!RM){let nw=0;for(const L of leaves)if(L.wat)nw++;
+    if(nw<(W<720?5:9)&&Math.random()<dt*1.5){for(let k=0;k<20;k++){const x=rand(0,W*.6),y=rand(H*.5,H),i=dIdx(x,y);
+      if(STR[i]>.8&&DEP.a[i]<.62){const P=newLeaf(false);Object.assign(P,{x,y,st:1,t:0,wat:1,a:0,hold:rand(18,30),d:clamp(DEP.a[i],.3,.9),gd:DEP.a[i],svx:0,face:Math.random()<.5?-1:1,rz:rand(0,TAU)});
+        P.size=lerp(5,50,Math.pow(P.d,1.5))*clamp(Math.min(W,H)/800,.75,1.2)*(FP().sz||1)+(FP().min||0);leaves.push(P);break}}}}
   leaves=leaves.filter(L=>!L.dead);
   let nl=0;for(let i=leaves.length-1;i>=0;i--)if(leaves[i].st){if(++nl>MAXG&&leaves[i].hold>leaves[i].t)leaves[i].hold=leaves[i].t}
   leaves.sort((a,b)=>(a.st?a.gd??a.d:a.d)-(b.st?b.gd??b.d:b.d));
@@ -1021,7 +1048,7 @@ function render(){
   bind(U.uC,TX.C,0);bind(U.uB,TX.B,1);bind(U.uD,TX.D,2);bind(U.uF,TX.F,3);bind(U.uG,TX.G,4);bind(U.uW,TX.W,5);
   const ctr=[MAP[2]+MAP[0]*.5,MAP[3]+MAP[1]*.5];gl.uniform4fv(U.uMap,MAP);gl.uniform2f(U.uOff,o[0],o[1]);gl.uniform2fv(U.uCtr,ctr);gl.uniform1f(U.uZ,ZM);gl.uniform2fv(U.uLight,PL.light);gl.uniform2f(U.uRes,cv.width,cv.height);
   zoneBends();gl.uniform2fv(U['uZB[0]'],BR.zb.subarray(0,4));gl.uniform4fv(U.uKB,BR.zb.subarray(4,8));
-  bind(U.uK,TX.K||TX.F,7);gl.uniform1f(U.uHasK,TX.K?1:0);const KL=branchLayout();gl.uniform4fv(U['uKR[0]'],KL.r);gl.uniform2fv(U['uKP[0]'],KL.p);gl.uniform1f(U.uWP,BR.wp);gl.uniform1f(U.uWS,BR.ws||0);gl.uniform1f(U.uSw,SCENES[SC].sway||1);gl.uniform1f(U.uCan,RM?0:SCENES[SC].canopy||0);gl.uniform1f(U.uBl,PL.bloom??1);gl.uniform1f(U.uFocus,PL.focus);gl.uniform1f(U.uTime,time);gl.uniform1f(U.uHasF,PL.hasF);gl.uniform1f(U.uHaze,PL.haze);gl.uniform1f(U.uAsp,PL.w/PL.h);gl.uniform1f(U.uDof,PL.dof);
+  bind(U.uK,TX.K||TX.F,7);gl.uniform1f(U.uHasK,TX.K?1:0);const KL=branchLayout();gl.uniform4fv(U['uKR[0]'],KL.r);gl.uniform2fv(U['uKP[0]'],KL.p);gl.uniform1f(U.uWP,BR.wp);gl.uniform1f(U.uWS,BR.ws||0);gl.uniform1f(U.uSw,SCENES[SC].sway||1);gl.uniform1f(U.uCan,RM?0:SCENES[SC].canopy||0);gl.uniform1f(U.uBl,PL.bloom??1);gl.uniform1f(U.uStr,PL.str&&MAXTU>8?1:0);gl.uniform1f(U.uFocus,PL.focus);gl.uniform1f(U.uTime,time);gl.uniform1f(U.uHasF,PL.hasF);gl.uniform1f(U.uHaze,PL.haze);gl.uniform1f(U.uAsp,PL.w/PL.h);gl.uniform1f(U.uDof,PL.dof);
   gl.uniform3fv(U.uFogC,PL.fogC);gl.uniform1f(U.uTw,PL.tw);gl.uniform1f(U.uHasM,PL.hasM);if(MAXTU>8)bind(U.uM,TX.M,8);
   for(let i=0;i<6;i++){RNG[i*4]=SEA.rings[i*4];RNG[i*4+1]=SEA.rings[i*4+1];RNG[i*4+2]=SEA.rings[i*4+3]?time-SEA.rings[i*4+2]:-1;RNG[i*4+3]=SEA.rings[i*4+3]}gl.uniform4fv(U['uRing[0]'],RNG);
   gl.drawArrays(gl.TRIANGLES,0,6);gl.disableVertexAttribArray(ap);
@@ -1147,18 +1174,47 @@ function buildAudio(A,kind='maple'){
       last=kind;const dur=kind==='birds'?birds(nextAt):bugs(nextAt);nextAt+=dur+rr(3,7)}}
   /* ---------- 春・櫻花小徑：很輕、不間斷的微風＋春天的鳥（樹鶯、綠繡眼、麻雀）＋偶爾飛過的蜜蜂與遠處細細的蟲鳴 ---------- */
   function sakuraAudio(){
-    wg.gain.value=.05;lp.frequency.value=230;
-    /* 樹鶯「呼——咕嚕啾」：一聲拉長的低口哨，接一串快速往上再往下滑的音 */
-    function uguisu(t,a,p){const k=rr(.96,1.04);
-      tone(t,rr(1,1.4),[1080,1150,1200,1230,1245,1250].map(f=>f*k),a*.8,p,birdBus,.08);let x=1.42;
-      tone(t+x,.11,[1700,2200,2450].map(f=>f*k),a*.85,p,birdBus,.06);x+=.15;
-      tone(t+x,.09,[3100,2950].map(f=>f*k),a*.7,p,birdBus,.05);x+=.12;
-      tone(t+x,.36,[2700,3250,3150,2800,2350].map(f=>f*k),a,p,birdBus,.06);return x+.4}
-    /* 綠繡眼：高而快、忽高忽低的一串細碎啾啾 */
-    function mejiro(t,a,p){let x=0;const n=10+(R()*10|0),b=rr(3600,4400);
-      for(let i=0;i<n;i++){const f=b*rr(.85,1.45),d=rr(.045,.09);tone(t+x,d,[f,f*rr(1.05,1.25),f*rr(.9,1.05)],a*rr(.45,.8),p,birdBus,.04);x+=d+rr(.015,.05)}return x}
-    /* 麻雀：「啾、啾」兩三聲，往下滑 */
-    function suzume(t,a,p){let x=0;const n=2+(R()*3|0);for(let i=0;i<n;i++){tone(t+x,.09,[4300,4700,3600].map(f=>f*rr(.95,1.05)),a*.6,p,birdBus,.1);x+=rr(.22,.4)}return x}
+    wg.gain.value=.015;lp.frequency.value=200;
+    /* 鳥聲：每個音可加顫音（vib＝頻率擺幅 Hz、vf＝顫動速度），同一種鳥每次的音高、長短、句尾都略有不同 */
+    const fbus=A.createGain(),fbl=A.createBiquadFilter();fbl.type='lowpass';fbl.frequency.value=4200;   /* 遠處的鳥：悶一點、殘響多 */
+    const fbd=A.createGain();fbd.gain.value=.3;const fbw=A.createGain();fbw.gain.value=.9;fbus.connect(fbl);fbl.connect(fbd).connect(master);fbl.connect(fbw).connect(verb);
+    function tv(t,dur,curve,amp,pan,bus,o={}){const os=A.createOscillator(),g=A.createGain(),o2=A.createOscillator(),g2=A.createGain();
+      os.frequency.setValueCurveAtTime(Float32Array.from(curve),t,dur);o2.frequency.setValueCurveAtTime(Float32Array.from(curve,f=>f*2),t,dur);g2.gain.value=o.h2??.08;
+      if(o.vib){const l=A.createOscillator(),lg=A.createGain(),lg2=A.createGain();l.frequency.value=o.vf||30;lg.gain.value=o.vib;lg2.gain.value=o.vib*2;l.connect(lg).connect(os.frequency);l.connect(lg2).connect(o2.frequency);l.start(t);l.stop(t+dur+.03)}
+      const at=o.at??Math.min(.02,dur*.2);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(amp,t+at);g.gain.setValueAtTime(amp,t+dur*(o.hold??.6));g.gain.linearRampToValueAtTime(0,t+dur);
+      os.connect(g);o2.connect(g2).connect(g);panTo(g,pan,bus);os.start(t);o2.start(t);os.stop(t+dur+.03);o2.stop(t+dur+.03)}
+    const B=birdBus;
+    /* 樹鶯「呼——咕嚕啾」：拉長的口哨（略帶顫音）＋快速的句尾，句尾有三種唱法 */
+    function uguisu(t,a,p){const k=rr(.93,1.07),L=rr(.8,1.5);
+      tv(t,L,[1050,1110,1170,1205,1225,1235].map(f=>f*k),a*.8,p,B,{vib:7,vf:6,h2:.1});let x=L+rr(.12,.25);const v=R();
+      tv(t+x,.1,[1700,2200,2450].map(f=>f*k),a*.85,p,B);x+=.14;
+      if(v<.35){tv(t+x,.08,[3100,2950].map(f=>f*k),a*.7,p,B);x+=.11;tv(t+x,.08,[3000,2900].map(f=>f*k),a*.65,p,B);x+=.11}   /* 「ホーホケケキョ」 */
+      else if(v<.7){tv(t+x,.09,[3100,2950].map(f=>f*k),a*.7,p,B);x+=.12}
+      tv(t+x,rr(.3,.42),[2700,3250,3150,2800,2350].map(f=>f*k*rr(.97,1.03)),a,p,B,{vib:v>.7?25:0,vf:28});return x+.45}
+    /* 樹鶯的「谷渡り」：「ケキョ、ケキョ、ケキョ…」越叫越快，音量先大後小 */
+    function taniwatari(t,a,p){const n=7+(R()*7|0),f1=rr(2300,2600),f2=rr(2900,3300);let x=0,sp=.24;
+      for(let i=0;i<n;i++){const e=Math.sin(Math.PI*(i+.5)/n)*.6+.4;tv(t+x,.07,[f1,f1*1.25],a*e*.7,p,B);tv(t+x+.08,.1,[f2,f2*.82],a*e,p,B);x+=sp;sp=Math.max(.15,sp*.95)}return x}
+    /* 白頭翁（栗耳短腳鵯）「ピーヨ」：響亮、粗糙（快顫音），兩三句 */
+    function hiyodori(t,a,p){let x=0;const n=1+(R()*3|0),k=rr(.94,1.06);
+      for(let i=0;i<n;i++){tv(t+x,.34,[2200,2900,3500,3450].map(f=>f*k),a*.9,p,B,{vib:140,vf:46,h2:.15});tv(t+x+.38,.26,[3400,2900,2300].map(f=>f*k),a*.8,p,B,{vib:120,vf:46,h2:.15});x+=rr(.9,1.4)}return x}
+    /* 遠東山雀「ツピー、ツピー」：高低兩音成對，重複幾次 */
+    function shijukara(t,a,p){let x=0;const n=3+(R()*4|0),hi=rr(4900,5500),lo=rr(3600,4000);
+      for(let i=0;i<n;i++){tv(t+x,.075,[hi,hi*1.04],a*.6,p,B);tv(t+x+.11,.13,[lo,lo*.95],a*.7,p,B,{hold:.4});x+=rr(.34,.42)}return x}
+    /* 綠繡眼：高而快、忽高忽低的細碎啾啾，有些音帶顫音 */
+    function mejiro(t,a,p){let x=0;const n=12+(R()*14|0),b=rr(3500,4400);
+      for(let i=0;i<n;i++){const f=b*rr(.85,1.5),d=rr(.04,.1);tv(t+x,d,[f,f*rr(1.05,1.3),f*rr(.85,1.05)],a*rr(.4,.8),p,B,{vib:R()<.3?180:0,vf:70,h2:.04});x+=d+rr(.01,.06)}return x}
+    /* 麻雀：兩三隻在左右交錯「啾、啾啾」 */
+    function suzume(t,a,p){let x=0;const n=4+(R()*6|0);
+      for(let i=0;i<n;i++){const pp=clamp(p+(R()<.5?-.35:.35),-.8,.8);tv(t+x,rr(.07,.11),[4200,4700,3500].map(f=>f*rr(.92,1.08)),a*rr(.45,.7),pp,B,{h2:.12});x+=rr(.12,.45)}return x}
+    /* 遠處的雲雀：在高空連續不停地唱，很小聲 */
+    function hibari(t,a,p){let x=0;const L=rr(5,10);
+      while(x<L){const f=rr(2800,5600),d=rr(.04,.09);tv(t+x,d,[f,f*rr(.8,1.3)],a*rr(.5,1),p,fbus,{vib:R()<.4?160:0,vf:55});x+=d+rr(.005,.04)}return x}
+    /* 遠處的山斑鳩「デーデー、ポッポー」：低沉的咕咕聲 */
+    function kijibato(t,a,p){let x=0;const n=2+(R()*2|0),k=rr(.95,1.05);
+      for(let i=0;i<n;i++){tv(t+x,.32,[560,540].map(f=>f*k),a,p,fbus,{h2:.3,at:.06});tv(t+x+.42,.32,[560,530].map(f=>f*k),a,p,fbus,{h2:.3,at:.06});
+        tv(t+x+.9,.22,[600,590].map(f=>f*k),a*.9,p,fbus,{h2:.3,at:.04});tv(t+x+1.18,.5,[560,500].map(f=>f*k),a,p,fbus,{h2:.3,at:.06});x+=rr(2,2.4)}return x}
+    const SP={uguisu:[.22,uguisu],taniwatari:[.07,taniwatari],hiyodori:[.14,hiyodori],shijukara:[.15,shijukara],mejiro:[.16,mejiro],suzume:[.13,suzume],bee:[.08,null]};
+    const pickSp=avoid=>{for(;;){let r=R(),k;for(k in SP){r-=SP[k][0];if(r<=0)break}if(!avoid.includes(k))return k}};
     /* 蜜蜂：嗡——從一側飛到另一側（音量漸大漸小、音高略降＝都卜勒） */
     function bee(t){const d=rr(2.4,4.2),f0=rr(205,245),p0=(R()<.5?-1:1)*rr(.5,.9),amp=rr(.012,.02);
       const o=A.createOscillator();o.type='sawtooth';o.frequency.setValueAtTime(f0*1.03,t);o.frequency.linearRampToValueAtTime(f0*.95,t+d);
@@ -1172,15 +1228,27 @@ function buildAudio(A,kind='maple'){
     const sv=[[.0035,.5],[.003,-.45]].map(([amp,pan])=>({amp,pan,f:rr(5200,6000),next:A.currentTime+rr(1,4),sing:rr(4,10)}));
     function sbed(until){for(const v of sv)while(v.next<until){if(v.sing<=0){v.next+=rr(3,9);v.sing=rr(4,10);continue}
       const d=trill(v.next,v.f,v.amp,v.pan,farBus)+rr(.25,.5);v.next+=d;v.sing-=d}}
-    let nextAt=A.currentTime+rr(1.5,3),lastK='';
-    function sched(until){sbed(until);while(nextAt<until){const r=R();let k=r<.38?'uguisu':r<.66?'mejiro':r<.84?'suzume':'bee';if(k===lastK&&k!=='uguisu')k='uguisu';lastK=k;
-        const pan=rr(-.55,.55),a=rr(.07,.1);let x;
-        if(k==='uguisu'){x=uguisu(nextAt,a,pan);if(R()<.5)x+=rr(1.5,3)+uguisu(nextAt+x+rr(1.5,3),a*rr(.85,1),pan)}
-        else if(k==='mejiro'){x=mejiro(nextAt,a,pan);if(R()<.5)x+=rr(.4,1)+mejiro(nextAt+x+.7,a*.8,clamp(-pan,-.6,.6))}
-        else if(k==='suzume')x=suzume(nextAt,a,pan);else x=bee(nextAt);
-        nextAt+=x+rr(2.5,6)}}
+    /* 溪水：低低的水流底＋一顆顆短促往上滑的小氣泡聲（溪水「潺潺」的來源）；只有畫面裡有溪流時才開（音量在 audioTick 裡淡入淡出） */
+    const brook=A.createGain();brook.gain.value=0;
+    {const pb=A.createStereoPanner?A.createStereoPanner():null;if(pb){pb.pan.value=-.45;brook.connect(pb).connect(master)}else brook.connect(master)}
+    const wn=A.createBufferSource();wn.buffer=buf(6,1,d=>{for(let k=0;k<d.length;k++)d[k]=R()*2-1});wn.loop=true;
+    const wbp=A.createBiquadFilter();wbp.type='bandpass';wbp.frequency.value=650;wbp.Q.value=.7;const wbg=A.createGain();wbg.gain.value=.018;wn.connect(wbp).connect(wbg).connect(brook);
+    let bubAt=A.currentTime;
+    function bubble(t){const o=A.createOscillator(),g=A.createGain(),f=rr(450,1500),d=rr(.015,.05),a=rr(.003,.012);
+      o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(f*rr(1.6,2.6),t+d);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(a,t+.004);g.gain.exponentialRampToValueAtTime(.0001,t+d);
+      o.connect(g).connect(brook);o.start(t);o.stop(t+d+.01)}
+    let nextAt=A.currentTime+rr(1.5,3),bgAt=A.currentTime+rr(4,9);const lastK=[];
+    function one(k,t,a,pan){return k==='bee'?bee(t):SP[k][1](t,a,pan)}
+    function sched(until){sbed(until);
+      while(bubAt<until){if(brook.gain.value>.01)bubble(bubAt);bubAt+=rr(.025,.1)}
+      while(bgAt<until){const far=R()<.6?'hibari':'kijibato',pan=rr(-.7,.7);bgAt+=(far==='hibari'?hibari(bgAt,rr(.03,.05),pan):kijibato(bgAt,rr(.045,.06),pan))+rr(6,16)}
+      while(nextAt<until){const k=pickSp(lastK);lastK.unshift(k);lastK.length=2;
+        const pan=rr(-.6,.6),a=rr(.065,.1);let x=one(k,nextAt,a,pan);
+        if(k!=='bee'&&R()<.35){const k2=pickSp([k,'bee']),st=nextAt+x*rr(.3,.8);x=Math.max(x,st-nextAt+one(k2,st,a*rr(.6,.85),clamp(-pan+rr(-.2,.2),-.8,.8)))}   /* 另一隻鳥接著叫，有時候疊在一起 */
+        nextAt+=x+rr(1.2,4.5)}}
+    wn.start();
     wind.start();
-    return{A,master,lp,wg,wk:.35,rust,sched,skip:t=>{if(nextAt<t)nextAt=t+rr(1.5,3);for(const v of sv)if(v.next<t)v.next=t+rr(.5,3)},stop:()=>{try{wind.stop()}catch(e){}}}}
+    return{A,master,lp,wg,wk:.1,lpk:.75,rust,sched,brook,skip:t=>{if(nextAt<t)nextAt=t+rr(1.5,3);if(bgAt<t)bgAt=t+rr(3,8);if(bubAt<t)bubAt=t;for(const v of sv)if(v.next<t)v.next=t+rr(.5,3)},stop:()=>{try{wind.stop();wn.stop()}catch(e){}}}}
   if(kind==='sakura')return sakuraAudio();
   wind.start();
   return{A,master,lp,wg,rust,sched,skip:t=>{if(nextAt<t)nextAt=t+rr(2,4);for(const v of voices)if(v.next<t)v.next=t+rr(.2,2)},stop:()=>{try{wind.stop()}catch(e){}}};
@@ -1190,7 +1258,8 @@ function audioTick(){
   if(!AU||!soundOn)return;const n=AU.A.currentTime;if(n-auT<.15)return;auT=n;
   AU.skip(n);AU.sched(n+1.5);   /* 分頁切走時不補播，回來後重新留白 */
   const ws=clamp(Math.abs(wind)/45,0,1),br=.5+.5*Math.sin(time*.23)*Math.sin(time*.071);
-  AU.wg.gain.setTargetAtTime((.13+.12*br+.12*ws)*(AU.wk||1),n,.8);AU.lp.frequency.setTargetAtTime(190+130*br+200*ws,n,.8);
+  if(AU.brook)AU.brook.gain.setTargetAtTime(PL&&PL.str?1:0,n,1.2);
+  AU.wg.gain.setTargetAtTime((.13+.12*br+.12*ws)*(AU.wk||1),n,.8);AU.lp.frequency.setTargetAtTime((190+130*br+200*ws)*(AU.lpk||1),n,.8);
   AU.rust.forEach((g,i)=>g.gain.setTargetAtTime(.035+.025*(.5+.5*Math.sin(time*(.17+i*.06)+i*2))+.045*br+.12*ws,n,.5));   /* 葉聲跟著風的呼吸起伏 */
 }
 
@@ -1327,7 +1396,7 @@ async function boot(){
   const frame=now=>{const dt=Math.min(.05,(now-last)/1000);last=now;step(dt);render();audioTick();requestAnimationFrame(frame)};
   render();requestAnimationFrame(()=>{$('veil').classList.add('off');requestAnimationFrame(frame);setTimeout(()=>{if(startOpen)setOpen(true);else orb.classList.add('call')},RM?0:1300)});
   let rt=0;addEventListener('resize',()=>{resize();clearTimeout(rt);rt=setTimeout(plates,250)});
-  if(qp.has('debug'))window.__card={SEA,step,render,gust,seaTap,buildAudio,get time(){return time},get leaves(){return leaves}};   /* 測試用：?debug 時可從主控台快轉模擬 */
+  if(qp.has('debug'))window.__card={SEA,step,render,gust,seaTap,buildAudio,get time(){return time},get leaves(){return leaves},get PL(){return PL},get STR(){return STR},dIdx};   /* 測試用：?debug 時可從主控台快轉模擬 */
 }
 setTimeout(()=>boot().catch(e=>{console.error(e);$('veil').textContent='場景載入失敗：'+e.message}),30);
 }

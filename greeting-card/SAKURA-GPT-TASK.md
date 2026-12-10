@@ -47,3 +47,8 @@ Foreground layer on a fully TRANSPARENT background: out-of-focus cherry blossom 
 ```
 ## ★8 前景垂枝（直式）　`fg-portrait.png`　1024×1536（同一個對話）
 同 ★7，尺寸改 `1024x1536`，花枝只在上緣兩角，範圍小一點。
+
+## V1.5.0 溪流（同一個 ChatGPT 對話接著做）
+1. 上傳現有 `scene.jpg`，請它只在左側霧區加一條從遠方蜿蜒流到左下角的淺溪（清水、卵石底、漂著幾片花瓣），其他地方不動。
+2. 「make a depth map of exactly this new image, same framing, pixel-aligned … The stream water surface is a smooth gradient」→ `depth.png`（疊邊緣檢查過，對齊）。
+3. 「make a mask of the stream image … the stream WATER surface = pure white, everything else = pure black」→ `stream.png`（它用程式描的，頁面上是 data URL 圖，要用 atob 轉存）。
