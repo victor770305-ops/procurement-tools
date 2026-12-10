@@ -45,6 +45,14 @@ background:radial-gradient(closest-side,rgba(44,17,5,.58),rgba(44,17,5,.42) 45%,
 .seal{flex:none;text-shadow:none;writing-mode:vertical-rl;background:#b3301e;color:#fff4ea;font:500 12px/1 var(--title);letter-spacing:.12em;padding:7px 5px;border-radius:3px;transform:rotate(-3deg);box-shadow:inset 0 0 0 1.5px rgba(255,235,220,.35),0 2px 10px rgba(48,16,4,.4)}
 .card.editing [data-k]{background:rgba(255,248,236,.1);outline:1px dashed rgba(255,240,220,.55);outline-offset:5px;cursor:text}
 .card.editing [data-k]:focus{background:rgba(255,248,236,.18);outline-color:rgba(255,240,220,.9)}
+/* 海邊：深海藍文字，不加暗底，只留一圈淡淡的白光讓字從天空與海面浮出來 */
+body[data-scene=beach] .card{color:#0b3b5e;text-shadow:0 0 1px rgba(255,255,255,.7),0 0 12px rgba(240,250,255,.75),0 0 30px rgba(240,250,255,.45)}
+body[data-scene=beach] .card::before{background:radial-gradient(closest-side,rgba(240,250,255,.3),rgba(240,250,255,.16) 50%,rgba(240,250,255,0))}
+body[data-scene=beach] .to,body[data-scene=beach] .from{color:#0e4a72}
+body[data-scene=beach] .card h1{color:#062e4d}
+body[data-scene=beach] .msg{color:#0a3a5c}
+body[data-scene=beach] .rule{background:linear-gradient(rgba(10,58,92,.7),rgba(10,58,92,0));box-shadow:none}
+body[data-scene=beach] .seal{background:#1d6fa5;color:#f2fbff;box-shadow:inset 0 0 0 1.5px rgba(220,240,255,.4),0 2px 10px rgba(4,30,50,.3)}
 @keyframes fade{to{opacity:1}}
 /* 介面元件：參考元件牆 MOTION-SPEC（高度 40/48、按下彈簧 ω=16 ζ=.6、展開 ζ=.8、一個元件只做一個動作）；顏色沿用賀卡的暖色玻璃
    平常收合：右上只有一顆選單鈕、底部季節只顯示目前那一季；6 秒沒動作就淡出，讓風景露出來 */
@@ -164,7 +172,7 @@ opacity:0;transform:translateY(-4px);transition:opacity .2s,transform .45s var(-
 <button class="ibtn press" id="menuBtn" aria-haspopup="menu" aria-expanded="false" aria-controls="menu" aria-label="選單"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5.5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="18.5" cy="12" r="1.7"/></svg></button>
 <div class="menu" id="menu" role="menu" aria-label="賀卡選單" inert>
 <span class="menu-hl" aria-hidden="true"></span>
-<div class="menu-hd"><b><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 1.5l1.7 4 3-1.4-.8 4 3.8-.9-1.8 3.4 3.1 1.5-4.6 1.6.6 2.4-3.7-1.1L12.4 22h-.8l-.9-7.9-3.7 1.1.6-2.4-4.6-1.6 3.1-1.5-1.8-3.4 3.8.9-.8-4 3 1.4z"/></svg>四季風景賀卡</b><small>V1.1.0 · 作者 Victor</small></div>
+<div class="menu-hd"><b><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 1.5l1.7 4 3-1.4-.8 4 3.8-.9-1.8 3.4 3.1 1.5-4.6 1.6.6 2.4-3.7-1.1L12.4 22h-.8l-.9-7.9-3.7 1.1.6-2.4-4.6-1.6 3.1-1.5-1.8-3.4 3.8.9-.8-4 3 1.4z"/></svg>四季風景賀卡</b><small>V1.2.0 · 作者 Victor</small></div>
 <button class="mi" id="edit" role="menuitem" style="--i:0"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z M13.5 6.5l4 4"/></svg><span>編輯賀卡</span></button>
 <button class="mi" id="sound" role="menuitemcheckbox" aria-checked="false" style="--i:1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10v4h4l5 4V6L8 10z"/><path d="M16.5 8.5a5 5 0 0 1 0 7"/></svg><span>微風環境音</span><span class="sw" aria-hidden="true"><i></i></span></button>
 <button class="mi" id="reset" role="menuitem" style="--i:2" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h11a5 5 0 0 1 0 10H8"/><path d="M8 5L4 9l4 4"/></svg><span>還原預設文字</span></button>
@@ -199,22 +207,24 @@ opacity:0;transform:translateY(-4px);transition:opacity .2s,transform .45s var(-
 /* 每個季節：圖組、聲音、飄落物、中景樹枝、預設賀卡文字。
    ok＝圖片存在才開放（啟動時偵測主畫面圖），所以圖還沒到的季節會顯示「即將推出」 */
 const SCENES={
-  maple:{ok:true,kind:'maple',leaves:true,branches:'assets/branches.png',label:'秋・鳥居參道',
+  maple:{ok:true,kind:'maple',leaves:true,branches:'assets/branches.png',label:'秋・鳥居參道',hint:'輕點畫面，吹起一陣微風',
     assets:{
       landscape:{color:'assets/scene.jpg',depth:'assets/depth.png',fg:'assets/fg.png',focus:.71,light:[.2,0],glow:[.655,.6],haze:.03,dof:.35,center:[.6,.55]},
       portrait:{color:'assets/scene-portrait.jpg',depth:'assets/depth-portrait.png',fg:'assets/fg-portrait.png',focus:.68,light:[.5,0],glow:[.5,.6],rays:[7,.5],haze:.03,dof:.35,center:[.5,.55],
         fallback:'landscape',fallbackCenter:[.71,.55]}},  /* 沒有直式圖時，改用橫式圖，以參道＋右側鳥居柱構圖 */
     card:{to:'致 親愛的你',title:'楓紅了，\n想起你。',msg:'秋風把整條參道染成了暖色，\n一片一片落下的，都是想對你說的話。\n願這個季節，你被溫柔包圍。',from:'— 在楓樹下寫給你',seal:'秋楓'}},
-  beach:{ok:false,kind:'beach',leaves:false,branches:null,label:'夏・宮古島',
-    assets:{   /* 參數在圖到之後再依畫面微調 */
-      landscape:{color:'assets/beach/scene.jpg',depth:'assets/beach/depth.png',fg:'assets/beach/fg.png',water:'assets/beach/water.png',focus:.6,light:[.08,-.25],glow:[.5,.42],rays:[0,0],haze:.02,dof:.2,center:[.5,.55]},
-      portrait:{color:'assets/beach/scene-portrait.jpg',depth:'assets/beach/depth-portrait.png',fg:'assets/beach/fg-portrait.png',water:'assets/beach/water-portrait.png',focus:.6,light:[.2,-.2],glow:[.5,.3],rays:[0,0],haze:.02,dof:.2,center:[.5,.55],
+  beach:{ok:false,kind:'beach',leaves:false,branches:null,label:'夏・宮古島',hint:'輕點海面，魚群會散開',
+    /* 沒有前景圖（fg:null）；光束關閉；霧改成偏藍白的海霧；water＝水域遮罩（白＝淺灘、灰＝外海、黑＝不是水） */
+    assets:{
+      landscape:{color:'assets/beach/scene.jpg',depth:'assets/beach/depth.png',fg:null,water:'assets/beach/water.png',focus:.62,light:[.08,-.25],glow:[.42,.4],rays:[0,0],haze:.05,dof:.16,center:[.5,.55],fogC:[.9,.96,1],tw:0,dust:.3},
+      portrait:{color:'assets/beach/scene-portrait.jpg',depth:'assets/beach/depth-portrait.png',fg:null,water:'assets/beach/water-portrait.png',focus:.62,light:[.2,-.2],glow:[.5,.3],rays:[0,0],haze:.05,dof:.16,center:[.5,.55],fogC:[.9,.96,1],tw:0,dust:.3,
         fallback:'landscape',fallbackCenter:[.5,.55]}},
     card:{to:'致 親愛的你',title:'海風吹來，\n想起你。',msg:'午後的海是透明的藍，\n浪一次一次輕輕靠岸，\n像我想對你說的話。',from:'— 在海邊寫給你',seal:'夏海'}}
 };
 let SC='maple';
 
 const cv=document.getElementById('scene');
+if(/beach/.test(location.hash+location.search))document.getElementById('veil').textContent='海風正在吹來…';
 const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const TAU=Math.PI*2;
 let seed=1;const R=()=>(seed=seed*16807%2147483647)/2147483647,rr=(a,b)=>a+R()*(b-a);
@@ -444,11 +454,12 @@ function paint(PW,PH){
    WebGL：深度視差 + 景深 + 霧 + 光束 + 樹影閃動 + bloom + 落葉遮擋
    ============================================================ */
 const gl=cv.getContext('webgl',{alpha:false,antialias:false,premultipliedAlpha:true});
+const MAXTU=gl?gl.getParameter(gl.MAX_TEXTURE_IMAGE_UNITS):0;   /* 水面要用第 9 個貼圖單元；不足的裝置就不畫水面特效 */
 const HDR='#ifdef GL_FRAGMENT_PRECISION_HIGH\nprecision highp float;\n#else\nprecision mediump float;\n#endif\n';
 const NOISE='float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1.,0.)),f.x),mix(h(i+vec2(0.,1.)),h(i+vec2(1.,1.)),f.x),f.y);}float h1(float x){return fract(sin(x*127.1)*43758.5453);}float vn1(float x){float i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(h1(i),h1(i+1.),f);}';
 const VS_S='attribute vec2 aP;varying vec2 vUv;void main(){vUv=vec2(aP.x*.5+.5,.5-aP.y*.5);gl_Position=vec4(aP,0.,1.);}';
 const FS_S=HDR+NOISE+`
-uniform sampler2D uC,uB,uD,uF,uG,uW,uR,uK;uniform vec4 uKR[2],uKB;uniform vec2 uKP[2];uniform float uHasK;uniform vec2 uL1s,uL2s,uRK;uniform float uSA;uniform vec4 uMap;uniform vec2 uOff,uLight,uRes,uCtr;uniform float uFocus,uTime,uHasF,uHaze,uAsp,uDof,uZ,uWP,uWS;uniform vec2 uZB[2];varying vec2 vUv;
+uniform sampler2D uC,uB,uD,uF,uG,uW,uR,uK,uM;uniform float uHasM,uTw;uniform vec3 uFogC;uniform vec4 uRing[4];uniform vec4 uKR[2],uKB;uniform vec2 uKP[2];uniform float uHasK;uniform vec2 uL1s,uL2s,uRK;uniform float uSA;uniform vec4 uMap;uniform vec2 uOff,uLight,uRes,uCtr;uniform float uFocus,uTime,uHasF,uHaze,uAsp,uDof,uZ,uWP,uWS;uniform vec2 uZB[2];varying vec2 vUv;
 vec2 warp(vec2 u,float d){return u-(uOff+(u-uCtr)*uZ)*(d-uFocus);}
 /* 中景楓枝（獨立去背的一層）：繞著伸入畫面那端的根部擺動，末端上下起伏最多；葉子一叢叢輕輕晃 */
 vec4 branch(vec2 s,vec4 R,vec2 P,vec2 B,float side){
@@ -458,6 +469,11 @@ vec4 branch(vec2 s,vec4 R,vec2 P,vec2 B,float side){
   u+=vec2(vn(u*vec2(3.,2.)+vec2(uWP*.35,0.))-.5,vn(u*vec2(2.,3.)+vec2(5.,uWP*.3))-.5)*.014*far*(.3+uWS);
   if(u.x<0.||u.x>1.||u.y<0.||u.y>1.)return vec4(0.);
   return texture2D(uK,vec2((u.x+side)*.5,u.y));}
+/* 焦散（水底的光網）：幾層互相扭曲的正弦波，取亮線 */
+float caust(vec2 uv,float t){vec2 p=mod(uv*6.2832,6.2832)-20.,i=p;float c=1.;
+  for(int n=0;n<4;n++){float tt=t*(1.-(3.5/float(n+1)));i=p+vec2(cos(tt-i.x)+sin(tt+i.y),sin(tt-i.y)+cos(tt+i.x));
+    c+=1./length(vec2(p.x/(sin(i.x+tt)/.005),p.y/(cos(i.y+tt)/.005)));}
+  c/=4.;c=max(1.17-pow(c,1.4),0.);return min(pow(c,8.),1.);}
 float satB(vec2 q){vec3 t=texture2D(uB,q).rgb;return max(t.r,max(t.g,t.b))-min(t.r,min(t.g,t.b));}
 void main(){
   vec2 uv=vUv*uMap.xy+uMap.zw;
@@ -467,25 +483,50 @@ void main(){
   w=texture2D(uW,p).r;p=warp(uv,w);
   float d=texture2D(uD,p).r;
   vec3 c=texture2D(uC,p).rgb;
+  /* 水域：r＝淺灘、g＝外海、b＝淺灘的柔化版（找岸邊用）。用「離鏡頭距離」做透視座標，遠處的波紋自然變細 */
+  vec4 wm=texture2D(uM,p)*uHasM*smoothstep(.07,.15,d);float wa=max(wm.r,wm.g),zz=1./(d+.12),t=uTime;
+  vec2 wq=vec2((p.x-.5)*uAsp*zz,zz*1.7);
+  float n1=vn(wq*vec2(6.,10.)+vec2(t*.32,t*.18)),n2=vn(wq*vec2(10.,16.)-vec2(t*.22,-t*.27));
+  vec2 pc=p+(vec2(n1,n2)-.5)*.004*wm.r/zz;
+  /* 水圈：點擊海面、海龜換氣時泛起，往外擴散後消失 */
+  float rg=0.;
+  for(int i=0;i<4;i++){vec4 Q=uRing[i];vec2 rd=(p-Q.xy)*vec2(uAsp,1.);rd.y*=2.6;
+    float rr=length(rd)/(.2+d),x=rr-Q.z*.05-.004;
+    rg+=sin(x*230.)*exp(-x*x*2200.)*Q.w*exp(-Q.z*.8)*step(0.,Q.z);}
+  rg*=wa;pc.y+=rg*.004;
   /* 背景只有一張照片：樹冠不做位移（位移會拉扯到旁邊的鳥居與背景，看起來像整塊被扯動）
      風改用「光」來表現：葉片翻動時陽光一閃一閃，見下方的閃爍 */
   float sm=(satB(p)*2.+satB(p+vec2(.018,0.))+satB(p-vec2(.018,0.))+satB(p+vec2(0.,.018))+satB(p-vec2(0.,.018)))/6.;
   float leafM=smoothstep(.1,.3,sm)*(1.-smoothstep(.5,.8,vUv.y));
-  c=texture2D(uC,p).rgb;vec3 b=texture2D(uB,p).rgb;
+  c=texture2D(uC,pc).rgb;vec3 b=texture2D(uB,pc).rgb;
   c=mix(c,b,smoothstep(.07,.5,abs(d-uFocus))*uDof);
   float lum=dot(c,vec3(.3,.59,.11));
   /* 葉片翻動的閃光：固定位置的小點各自明暗（兩層細噪音朝不同方向移動後相乘，不會整片流動），起風時更快更亮 */
   float tw=vn(p*vec2(140.,105.)+vec2(uWP*.9,0.))*vn(p*vec2(118.,150.)-vec2(0.,uWP*.75))-.25;
-  c*=1.+tw*uWS*.42*smoothstep(.4,.85,lum)*leafM;
+  c*=1.+tw*uWS*.42*smoothstep(.4,.85,lum)*leafM*uTw;
+  if(wa>0.){
+    /* 水面起伏的明暗、水底焦散、陽光在浪尖上的閃光 */
+    c*=1.+(n1-.5)*.1*wa;
+    float ca=caust(wq*vec2(1.1,1.6),t*.45);
+    c+=vec3(.9,1.,.96)*ca*wm.r*.2*smoothstep(.38,.72,d);
+    float gN=vn(wq*vec2(70.,120.)+vec2(t*1.4,0.))*vn(wq*vec2(95.,80.)-vec2(0.,t*1.2));
+    c+=vec3(1.,.98,.9)*smoothstep(.56,.82,gN)*wa*(.3+.7*(1.-smoothstep(.3,.62,d)))*.6;
+    c*=1.+rg*.28;c+=vec3(.95,1.,1.)*pow(max(rg,0.),2.)*.35;
+    /* 岸邊泡沫：淺灘往下變成沙灘的地方，泡沫線隨浪一推一退 */
+    float fb=wm.b,fU=texture2D(uM,p-vec2(0.,.014)).b,fD=texture2D(uM,p+vec2(0.,.014)).b;
+    float lvl=.22+.32*(.5+.5*sin(t*.5+p.x*4.5)),edge=exp(-pow((fb-lvl)/.1,2.))*smoothstep(.0,.06,fU-fD)*smoothstep(.5,.62,p.y);
+    float fN=vn(vec2(p.x*110.,p.y*260.)+vec2(t*.35,t*.1))*.6+vn(vec2(p.x*40.,p.y*90.)-vec2(t*.2,0.))*.4;
+    c=mix(c,vec3(.97,.99,1.),edge*smoothstep(.42,.68,fN)*.7*uHasM);
+  }
   float n=vn(p*vec2(7.,5.)+vec2(uTime*.07,uTime*.03))*.6+vn(p*vec2(17.,13.)-vec2(uTime*.05,0.))*.4;
   float br=1.+.03*sin(uTime*.19)+.02*sin(uTime*.47+1.3);
   c*=(1.+(n-.5)*.22*smoothstep(.3,.9,lum))*br;
-  c=mix(c,vec3(1.,.9,.74),uHaze*pow(1.-d,2.4));
+  c=mix(c,uFogC,uHaze*pow(1.-d,2.4));
   vec2 dl=(p-uLight)*vec2(uAsp,1.);float r=length(dl),a=atan(dl.y,dl.x);
   /* 薄霧：在參道深處緩緩流動，靠近光源較亮 */
   float m=vn(p*vec2(2.6,5.)+vec2(uTime*.022,uTime*.004))*.65+vn(p*vec2(6.,10.)-vec2(uTime*.017,-uTime*.008))*.35;
   float band=smoothstep(.02,.18,d)*(1.-smoothstep(.4,.8,d));
-  c=mix(c,vec3(1.,.9,.76)*(.92+.25*exp(-r*2.2)),band*smoothstep(.35,.85,m)*.24);
+  c=mix(c,uFogC*(.92+.25*exp(-r*2.2)),band*smoothstep(.35,.85,m)*.24);
   c+=texture2D(uG,p).rgb*.38*br;
   /* 光束（螢幕混合，不會過曝） */
   vec2 RG=texture2D(uR,vec2(vUv.x,1.-vUv.y)).rg;
@@ -524,9 +565,34 @@ void main(){
   for(int i=0;i<20;i++){t-=dl;b+=msk(t)*dc;dc*=.91;}
   gl_FragColor=vec4(a/26.*beam(vUv,uL1,24.),b/9.2*beam(vUv,uL2,15.),0.,1.);
 }`;
+/* 海洋生物：海龜（前後鰭繞著肩部划動）、魚（尾巴擺動）；依水深調色、模糊；只畫在淺灘遮罩內（礁岩、林投、沙灘會自然擋住） */
+const VS_C='attribute vec2 aP,aT,aS;attribute vec4 aR,aA;varying vec2 vT,vS;varying vec4 vR,vA;void main(){vT=aT;vR=aR;vA=aA;vS=aS;gl_Position=vec4(aP,0.,1.);}';
+const FS_C=HDR+`
+uniform sampler2D uQ,uB,uM,uW;uniform vec4 uMap;uniform vec2 uOff,uCtr;uniform float uFocus,uZ;varying vec2 vT,vS;varying vec4 vR,vA;
+vec2 warp(vec2 u,float d){return u-(uOff+(u-uCtr)*uZ)*(d-uFocus);}
+vec2 rot(vec2 u,vec2 P,float a){float c=cos(a),s=sin(a);vec2 d=u-P;return P+vec2(c*d.x-s*d.y,s*d.x+c*d.y);}
+void main(){
+  vec2 u=vT;float kd=vA.y,sp=abs(kd),ph=vA.z;
+  if(sp<1.5){float e=pow((u.x-.5)/.25,2.)+pow((u.y-.56)/.31,2.),sd=u.x<.5?-1.:1.;
+    float head=(1.-smoothstep(.07,.12,abs(u.x-.5)))*(1.-step(.33,u.y));
+    float wf=smoothstep(.85,1.15,e)*(1.-head),fr=step(u.y,.56);
+    vec2 P=mix(vec2(.5+sd*.1,.8),vec2(.5+sd*.13,.31),fr);
+    float a=mix(sin(ph+1.8)*.3,sin(ph)*.5,fr)*sd;
+    u=mix(u,rot(u,P,a),wf);}
+  else u.x+=sin(u.y*5.5-ph)*.09*u.y*u.y;
+  float inb=step(0.,u.x)*step(u.x,1.)*step(0.,u.y)*step(u.y,1.);
+  vec4 c=texture2D(uQ,vR.xy+clamp(u,.002,.998)*vR.zw,vA.w*1.1)*inb;
+  vec2 suv=vS*uMap.xy+uMap.zw;vec2 wp=warp(suv,texture2D(uW,suv).r);wp=warp(suv,texture2D(uW,wp).r);
+  float m=smoothstep(.25,.7,texture2D(uM,wp).r);vec3 env=texture2D(uB,wp).rgb,col;
+  if(kd<0.)col=env*vec3(.4,.58,.66)*c.a;
+  else{float k=clamp(vA.w,0.,1.);vec3 s=c.rgb;
+    if(sp>1.5){float l=dot(s,vec3(.3,.59,.11));s=mix(vec3(l),s,.55)*.74;}   /* 魚：從上方看背部偏暗、顏色被水洗淡 */
+    col=mix(s*mix(vec3(1.),vec3(.74,.95,1.),k),env*c.a*.8,k*.5);}
+  gl_FragColor=vec4(col,c.a)*vA.x*m;
+}`;
 const VS_L='attribute vec2 aP,aT,aS;attribute vec4 aA;varying vec2 vT,vS;varying vec4 vA;void main(){vT=aT;vA=aA;vS=aS;gl_Position=vec4(aP,0.,1.);}';
 const FS_L=HDR+`
-uniform sampler2D uA,uD,uF,uB,uW,uR;uniform vec4 uMap;uniform vec2 uOff,uCtr;uniform float uFocus,uHasF,uZ;varying vec2 vT,vS;varying vec4 vA;
+uniform sampler2D uA,uD,uF,uB,uW,uR;uniform vec4 uMap;uniform vec2 uOff,uCtr;uniform float uFocus,uHasF,uZ,uDust;varying vec2 vT,vS;varying vec4 vA;
 vec2 warp(vec2 u,float d){return u-(uOff+(u-uCtr)*uZ)*(d-uFocus);}
 void main(){
   vec2 suv=vS*uMap.xy+uMap.zw;
@@ -541,7 +607,7 @@ void main(){
   vec2 RG=texture2D(uR,vec2(vS.x,1.-vS.y)).rg;float ray=RG.r+RG.g*.6;
   c.rgb+=c.a*vec3(1.,.78,.5)*ray*.55*(1.-add);
   float dust=step(vA.y,-1.5)*(1.-step(vA.y,-2.5)),bok=step(vA.y,-2.5);
-  float g=mix(1.,clamp(.04+ray*4.5,0.,1.8),dust);g=mix(g,.3+ray*2.2,bok);
+  float g=mix(1.,clamp(uDust+ray*4.5,0.,1.8),dust);g=mix(g,.3+ray*2.2,bok);
   gl_FragColor=vec4(c.rgb,c.a*(1.-add))*vA.x*occ*g;
 }`;
 
@@ -574,9 +640,19 @@ function usePlates(P){
   const K=Math.max(2,Math.round(shh/60)),T=.0035*K;
   for(let y=Math.max(K,Math.round(shh*.5));y<shh-K;y++)for(let x=0;x<sw;x++){const i=y*sw+x,g1=DEP.a[i]-DEP.a[i-K*sw],g2=DEP.a[i+K*sw]-DEP.a[i];DEP.f[i]=g1>T&&g2>T&&g1<.3&&g2<.3?1:0}
   for(let x=0;x<sw;x++)for(let y=shh-K;y<shh;y++)DEP.f[y*sw+x]=DEP.f[(shh-K-1)*sw+x];
+  /* 水域遮罩：r＝淺灘（遮罩白＋顏色偏青藍，避免遮罩稍微偏移時蓋到沙灘）、g＝外海、b＝淺灘柔化（岸邊泡沫用）；另存一份給魚群判斷能不能游 */
+  let wmc=null;SEA.WM=null;
+  if(P.water){const wc=mk(mw,mh),wg=wc.getContext('2d');wg.drawImage(P.water,0,0,mw,mh);const wi=wg.getImageData(0,0,mw,mh),wd=wi.data,sc=mk(mw,mh),sg2=sc.getContext('2d'),si=sg2.createImageData(mw,mh);
+    for(let i=0;i<wd.length;i+=4){const m=wd[i]/255,wet=sstep(.03,.14,(cd[i+2]-cd[i])/255),S=sstep(.68,.9,m)*wet,D=sstep(.28,.42,m)*(1-sstep(.6,.72,m));
+      wd[i]=S*255;wd[i+1]=D*255;wd[i+3]=255;si.data[i]=si.data[i+1]=si.data[i+2]=S*255;si.data[i+3]=255}
+    sg2.putImageData(si,0,0);const sbd=blurC(sc,mw/110).getContext('2d').getImageData(0,0,mw,mh).data;
+    for(let i=0;i<wd.length;i+=4)wd[i+2]=sbd[i];
+    wg.putImageData(wi,0,0);wmc=blurC(wc,mw/900);
+    const s3=mk(sw,shh),g3=s3.getContext('2d');g3.drawImage(wmc,0,0,sw,shh);const d3=g3.getImageData(0,0,sw,shh).data;SEA.WM=new Float32Array(sw*shh);for(let i=0;i<sw*shh;i++)SEA.WM[i]=d3[i*4]/255}
   for(const k in TX)if(TX[k]&&k!=='A'&&k!=='N'&&k!=='K')gl.deleteTexture(TX[k]);
-  TX.C=tex(c);TX.B=tex(bl);TX.D=tex(dd);TX.W=tex(dw);TX.R=tex(rayMask);TX.G=tex(bloom);TX.F=tex(P.fg||mk(2,2));
-  PL={w,h,focus:P.focus,light:P.light,glow:P.glow||P.center,rays:P.rays,haze:P.haze,dof:P.dof??.92,center:P.center,hasF:P.fg?1:0,proc:!!P.proc};
+  TX.C=tex(c);TX.B=tex(bl);TX.D=tex(dd);TX.W=tex(dw);TX.R=tex(rayMask);TX.G=tex(bloom);TX.F=tex(P.fg||mk(2,2));TX.M=tex(wmc||mk(2,2));
+  PL={w,h,focus:P.focus,light:P.light,glow:P.glow||P.center,rays:P.rays,haze:P.haze,dof:P.dof??.92,center:P.center,hasF:P.fg?1:0,hasM:wmc&&MAXTU>8?1:0,proc:!!P.proc,
+    fogC:P.fogC||[1,.9,.75],tw:P.tw??1,dust:P.dust??.04};
 }
 /* 中景兩根楓枝的位置：A 從右側伸入、B 從左側伸入；支點＝樹枝根部（圖中 x=1 或 0、y≈.27） */
 function branchLayout(){const pt=H>W*1.05,wA=(pt?.8:.4)*W,wB=(pt?.72:.3)*W,hA=wA*683/1024,hB=wB*683/1024,
@@ -591,13 +667,14 @@ async function plates(){
   const AS=SCENES[SC].assets;let A=AS[o],img=await loadImg(A.color);
   if(!img&&A.fallback){img=await loadImg(AS[A.fallback].color);if(img)A={...AS[A.fallback],center:A.fallbackCenter}}
   if(img){
-    const dimg=await loadImg(A.depth),fimg=await loadImg(A.fg);
-    usePlates({color:img,depth:dimg||fakeDepth(img.width,img.height,A),fg:fimg,focus:A.focus,light:A.light,glow:A.glow,rays:A.rays,haze:A.haze,dof:A.dof,center:A.center});
+    const[dimg,fimg,wimg]=await Promise.all([loadImg(A.depth),A.fg?loadImg(A.fg):null,A.water?loadImg(A.water):null]);
+    usePlates({...A,color:img,depth:dimg||fakeDepth(img.width,img.height,A),fg:fimg,water:wimg});
   }else{
     const L=clamp(Math.max(W,H)*Math.min(devicePixelRatio||1,2),1200,1900),pw=o==='portrait'?Math.round(L*2/3):L,ph=o==='portrait'?L:Math.round(L*2/3);
     usePlates(paint(pw,ph));
   }
   setMap();
+  SEA.on=SCENES[SC].kind==='beach'&&!!PL.hasM;if(SEA.on){seaAtlas();seaReset()}
 }
 /* 照片沒有深度圖時：依「參道透視」推測一張 */
 function fakeDepth(w,h,A){
@@ -669,6 +746,7 @@ function gust(x,y){
     if(L.st){if(d<Rr*1.1&&Math.random()<.8){const f=1-d/(Rr*1.1),sc=.3+L.d;L.st=0;L.t=0;L.a=Math.max(L.a,.6);L.y-=2;L.vy=-rand(70,150)*f*sc;L.vx=(dx/d*.6+(x<W*.5?1:-1))*rand(60,130)*f*sc;L.wrx=rand(2,5)*(Math.random()<.5?-1:1);L.gy=H+99}continue}
     if(d<Rr){const f=(1-d/Rr)**2;L.vx+=dx/d*f*300*(.3+L.d);L.vy+=dy/d*f*160*(.3+L.d)-f*110*(.3+L.d);L.wrx*=1+f*2}}
   for(const m of dust){const dx=m.x-x,dy=m.y-y,d=Math.hypot(dx,dy)||1;if(d<Rr){const f=(1-d/Rr)**2;m.vx+=(dx/d*.7-dy/d*.5)*f*160;m.vy+=(dy/d*.7+dx/d*.5)*f*120-f*40}}
+  if(SEA.on)seaTap(x,y);
   const n=!SCENES[SC].leaves?0:RM?3:Math.round(rand(6,10));for(let i=0;i<n;i++){const L=newLeaf(false);L.y=rand(-40,H*.15);L.a=0;L.vx=(x<W*.5?1:-1)*rand(20,60);leaves.push(L)}
 }
 function step(dt){
@@ -717,7 +795,71 @@ function step(dt){
     if(m.x<-20)m.x=W+20;if(m.x>W+20)m.x=-20;if(m.y<-20)m.y=H+20;if(m.y>H+20)m.y=-20}
   for(const b of boke){b.x+=(wind*.25+Math.sin(time*.07+b.ph)*4)*dt;b.y+=Math.sin(time*.05*b.sp+b.ph)*3*dt;
     if(b.x<-90)b.x=W+90;if(b.x>W+90)b.x=-90}
+  if(SEA.on)seaStep(dt);
 }
+/* ---------- 海邊：魚群（boids）、海龜、水圈 ---------- */
+const SEA={on:false,fish:[],schools:[],turtle:null,next:0,rings:new Float32Array(16),ri:0,WM:null,R:null,tex:null,loading:false};
+const CB=new Float32Array(160*6*14);let cn=0,CP,cbuf;
+const waterAt=(x,y)=>SEA.WM&&x>=0&&x<W&&y>=0&&y<H?SEA.WM[dIdx(x,y)]:0;
+const seaS=(x,y)=>clamp((depthAt(x,y)-.15)/.62,.3,1.25)*clamp(Math.min(W,H)/800,.62,1.25);   /* 透視：越近越大 */
+function waterPt(){for(let i=0;i<80;i++){const x=rand(.05,.95)*W,y=rand(.25,.97)*H,d=depthAt(x,y);
+    if(d>.5&&d<.86&&waterAt(x,y)>.9&&waterAt(x+24,y)>.9&&waterAt(x-24,y)>.9&&waterAt(x,y+14)>.9&&waterAt(x,y-14)>.9)return[x,y]}
+  return[W*.35,H*.72]}
+async function seaAtlas(){if(SEA.tex||SEA.loading)return;SEA.loading=true;
+  const[t,b,s]=await Promise.all(['turtle','fish-blue','fish-silver'].map(n=>loadImg('assets/beach/'+n+'.png')));SEA.loading=false;if(!t||!b||!s||!gl)return;
+  const c=mk(1024,512),g=c.getContext('2d');g.drawImage(t,0,0,512,511);g.drawImage(b,528,0,140,256);g.drawImage(s,688,0,70,256);
+  SEA.tex=tex(c,true,true);SEA.R={t:[0,0,512/1024,511/512],b:[528/1024,0,140/1024,256/512],s:[688/1024,0,70/1024,256/512]}}
+function seaReset(){SEA.fish=[];SEA.schools=[];SEA.turtle=null;SEA.next=time+rand(10,20);SEA.rings.fill(0);if(!SEA.WM)return;
+  [['b',W<720?7:11,.42,1],['s',W<720?13:20,.38,.75]].forEach(([sp,n,k,sz],si)=>{const[tx,ty]=waterPt(),S={tx,ty,nt:time+rand(5,9),k};SEA.schools.push(S);
+    for(let i=0;i<n;i++){const a=rand(0,TAU);SEA.fish.push({sp,s:si,x:tx+rand(-40,40),y:ty+rand(-14,14),vx:Math.cos(a)*30,vz:Math.sin(a)*30,ph:rand(0,TAU),sz:sz*rand(.85,1.15),scared:0,out:0})}})}
+/* 在畫面上 (x,y) 的海面泛起水圈：換算成著色器裡的圖片座標 */
+function addRing(x,y,amp){const d=depthAt(x,y),o=offUV(),u=x/W*MAP[0]+MAP[2],v=y/H*MAP[1]+MAP[3],cx=MAP[2]+MAP[0]*.5,cy=MAP[3]+MAP[1]*.5,k=d-PL.focus,i=(SEA.ri++%4)*4;
+  SEA.rings[i]=u-(o[0]+(u-cx)*ZM)*k;SEA.rings[i+1]=v-(o[1]+(v-cy)*ZM)*k;SEA.rings[i+2]=time;SEA.rings[i+3]=amp}
+function seaTap(x,y){if(waterAt(x,y)>.5)addRing(x,y,1);
+  const R=190*seaS(x,y);for(const f of SEA.fish){const dx=f.x-x,dz=(f.y-y)/.55,d=Math.hypot(dx,dz)||1;
+    if(d<R){const k=1-d/R;f.vx+=dx/d*(140+260*k);f.vz+=dz/d*(140+260*k);f.scared=rand(1.3,2.4)}}
+  const T=SEA.turtle;if(T){const d=Math.hypot(T.x-x,(T.y-y)/.55);if(d<R*1.2){T.boost=1.6;T.k0=Math.min(.75,T.k0+.15)}}}
+const wrapA=a=>Math.atan2(Math.sin(a),Math.cos(a));
+function seaStep(dt){
+  for(const S of SEA.schools)if(time>S.nt){[S.tx,S.ty]=waterPt();S.nt=time+rand(6,11)}
+  const F=SEA.fish;
+  for(const f of F){const S=SEA.schools[f.s],s=seaS(f.x,f.y);let cx=0,cz=0,ax=0,az=0,sx=0,sz=0,n=0;
+    for(const o of F){if(o===f||o.s!==f.s)continue;const dx=(o.x-f.x)/s,dz=(o.y-f.y)/(s*.55),d2=dx*dx+dz*dz;
+      if(d2<75*75){n++;cx+=dx;cz+=dz;ax+=o.vx;az+=o.vz;if(d2<20*20){sx-=dx/(d2+4)*520;sz-=dz/(d2+4)*520}}}
+    const calm=f.scared>0?0:1;let fx=sx,fz=sz;
+    if(n){fx+=(cx/n)*.9*calm+(ax/n-f.vx)*1.1*calm;fz+=(cz/n)*.9*calm+(az/n-f.vz)*1.1*calm}
+    const tx=(S.tx-f.x)/s,tz=(S.ty-f.y)/(s*.55),td=Math.hypot(tx,tz)||1;if(td>30){fx+=tx/td*(calm?22:5);fz+=tz/td*(calm?22:5)}
+    const ahx=f.x+f.vx*s*.6,ahy=f.y+f.vz*s*.55*.6;if(waterAt(ahx,ahy)<.6){fx+=tx/td*90;fz+=tz/td*90;f.vx*=1-Math.min(1,dt*2.5);f.vz*=1-Math.min(1,dt*2.5)}
+    f.vx+=fx*dt;f.vz+=fz*dt;
+    const sp=Math.hypot(f.vx,f.vz)||1,mx=(f.scared>0?200:52)*(.8+.3*f.sz),mn=16;if(sp>mx){f.vx*=mx/sp;f.vz*=mx/sp}else if(sp<mn){f.vx*=mn/sp;f.vz*=mn/sp}
+    f.x+=f.vx*s*dt;f.y+=f.vz*s*.55*dt;f.ph+=dt*(5+Math.hypot(f.vx,f.vz)*.12);f.scared=Math.max(0,f.scared-dt);
+    if(waterAt(f.x,f.y)<.3){f.out+=dt;if(f.out>1.5){f.x=S.tx+rand(-30,30);f.y=S.ty+rand(-10,10);f.out=0;f.scared=0}}else f.out=0}
+  /* 海龜：每 45–90 秒出現一次（第一次 10–20 秒），游 15–25 秒；一划一划地前進，偶爾浮上水面換氣 */
+  let T=SEA.turtle;
+  if(!T&&time>SEA.next){const[x,y]=waterPt(),a=(x<W*.5?0:Math.PI)+rand(-.6,.6),dur=rand(15,25);
+    T=SEA.turtle={x,y,a,v:rand(24,32),t:0,dur,ph:rand(0,TAU),k:.9,k0:.5,al:0,surf:Math.random()<.75?dur*rand(.3,.55):-1,rung:0,wp:waterPt(),wt:time+8,boost:1,seed:rand(0,9)}}
+  if(T){const s=seaS(T.x,T.y);T.t+=dt;T.ph+=dt*2.3*Math.min(1.6,T.boost);T.boost+=(1-T.boost)*Math.min(1,dt*.6);
+    if(time>T.wt||Math.hypot(T.wp[0]-T.x,T.wp[1]-T.y)<60*s){T.wp=waterPt();T.wt=time+rand(6,10)}
+    const want=Math.atan2((T.wp[1]-T.y)/.55,T.wp[0]-T.x);T.a+=clamp(wrapA(want-T.a),-.32*dt,.32*dt)+Math.sin(time*.3+T.seed)*.06*dt;
+    const sp=T.v*T.boost*(.55+.7*Math.max(0,Math.sin(T.ph-.6)));T.x+=Math.cos(T.a)*sp*s*dt;T.y+=Math.sin(T.a)*sp*s*.55*dt;
+    const fin=Math.min(T.t/3,(T.dur-T.t)/3,1);T.al=clamp(fin,0,1);let k=lerp(.92,T.k0,clamp(fin,0,1));
+    if(T.surf>0){const u=T.t-T.surf,bump=sstep(0,1.6,u)*(1-sstep(3.6,5.2,u));k*=1-bump*.95;
+      const hx=T.x+Math.cos(T.a)*68*s,hy=T.y+Math.sin(T.a)*68*s*.55;
+      if(u>1.5&&T.rung<1){T.rung=1;addRing(hx,hy,.9)}if(u>2.8&&T.rung<2){T.rung=2;addRing(hx,hy,.55)}}
+    T.k=k;if(T.t>T.dur||T.x<-160||T.x>W+160||T.y>H+100||T.y<-100){SEA.turtle=null;SEA.next=time+rand(45,90)}}
+}
+/* 一個生物＝沙底的影子＋本體；朝向 a（水平面上的角度），y 方向壓扁做出俯視的透視 */
+function cquad(x,y,A,B,C,D,rc,al,kind,ph,k){if(cn>=160*6)return;
+  for(const[lx,ly,tu,tv]of CORN){const px=x+A*lx+C*ly,py=y+B*lx+D*ly,o=cn*14;
+    CB[o]=px/W*2-1;CB[o+1]=1-py/H*2;CB[o+2]=tu;CB[o+3]=tv;CB[o+4]=rc[0];CB[o+5]=rc[1];CB[o+6]=rc[2];CB[o+7]=rc[3];CB[o+8]=al;CB[o+9]=kind;CB[o+10]=ph;CB[o+11]=k;CB[o+12]=px/W;CB[o+13]=py/H;cn++}}
+function seaSprite(c,shadow){const d=depthAt(c.x,c.y),sh=shift(d,c.x,c.y),q=seaS(c.x,c.y)*sh[2],cs=Math.cos(c.a),sn=Math.sin(c.a),L=c.len*q,Wd=c.wid*q;
+  let A=-sn*Wd,B=cs*Wd*.55,C=-cs*L,D=-sn*L*.55,x=c.x+sh[0],y=c.y+sh[1];
+  if(shadow){const off=(2+(1-c.k)*c.len*.3)*q;cquad(x+off*.35,y+off,A*1.06,B*1.06,C*1.06,D*1.06,c.rc,c.al*(c.kind>1?.42:.3)*(1-c.k*.45),-c.kind,c.ph,.8+(1-c.k)*1.4)}
+  else cquad(x,y,A,B,C,D,c.rc,c.al,c.kind,c.ph,c.k)}
+function seaQuads(){cn=0;const R=SEA.R,list=[];
+  for(const f of SEA.fish){const S=SEA.schools[f.s];list.push({x:f.x,y:f.y,a:Math.atan2(f.vz,f.vx),len:(f.sp==='b'?40:32)*f.sz,wid:(f.sp==='b'?40*140/256:32*70/256)*f.sz,rc:f.sp==='b'?R.b:R.s,al:1,kind:2,ph:f.ph,k:S.k})}
+  const T=SEA.turtle;if(T)list.push({x:T.x,y:T.y,a:T.a,len:150,wid:150,rc:R.t,al:T.al,kind:1,ph:T.ph,k:T.k});
+  for(const c of list)seaSprite(c,true);for(const c of list)seaSprite(c,false)}
 function buildQuads(){
   nv=0;const lx=(PL.light[0]-MAP[2])/MAP[0]*W,ly=(PL.light[1]-MAP[3])/MAP[1]*H;
   for(const L of leaves){
@@ -742,6 +884,7 @@ function buildQuads(){
     quad(x,y,b.r,0,0,b.r,26,a,-3,.6,-1)}
 }
 
+const RNG=new Float32Array(16);
 function render(){
   const bind=(u,t,i)=>{gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,t);gl.uniform1i(u,i)};
   const o=offUV(),scr=q=>[(q[0]-MAP[2])/MAP[0],(q[1]-MAP[3])/MAP[1]],L1=scr(PL.light),L2=scr(PL.glow),kF=.25-PL.focus;
@@ -762,12 +905,19 @@ function render(){
   const ctr=[MAP[2]+MAP[0]*.5,MAP[3]+MAP[1]*.5];gl.uniform4fv(U.uMap,MAP);gl.uniform2f(U.uOff,o[0],o[1]);gl.uniform2fv(U.uCtr,ctr);gl.uniform1f(U.uZ,ZM);gl.uniform2fv(U.uLight,PL.light);gl.uniform2f(U.uRes,cv.width,cv.height);
   zoneBends();gl.uniform2fv(U['uZB[0]'],BR.zb.subarray(0,4));gl.uniform4fv(U.uKB,BR.zb.subarray(4,8));
   bind(U.uK,TX.K||TX.F,7);gl.uniform1f(U.uHasK,TX.K?1:0);const KL=branchLayout();gl.uniform4fv(U['uKR[0]'],KL.r);gl.uniform2fv(U['uKP[0]'],KL.p);gl.uniform1f(U.uWP,BR.wp);gl.uniform1f(U.uWS,BR.ws||0);gl.uniform1f(U.uFocus,PL.focus);gl.uniform1f(U.uTime,time);gl.uniform1f(U.uHasF,PL.hasF);gl.uniform1f(U.uHaze,PL.haze);gl.uniform1f(U.uAsp,PL.w/PL.h);gl.uniform1f(U.uDof,PL.dof);
+  gl.uniform3fv(U.uFogC,PL.fogC);gl.uniform1f(U.uTw,PL.tw);gl.uniform1f(U.uHasM,PL.hasM);if(MAXTU>8)bind(U.uM,TX.M,8);
+  for(let i=0;i<4;i++){RNG[i*4]=SEA.rings[i*4];RNG[i*4+1]=SEA.rings[i*4+1];RNG[i*4+2]=SEA.rings[i*4+3]?time-SEA.rings[i*4+2]:-1;RNG[i*4+3]=SEA.rings[i*4+3]}gl.uniform4fv(U['uRing[0]'],RNG);
   gl.drawArrays(gl.TRIANGLES,0,6);gl.disableVertexAttribArray(ap);
+  /* 3) 海洋生物 */
+  if(SEA.on&&SEA.tex&&PL.hasM){seaQuads();if(cn){gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.useProgram(CP);gl.bindBuffer(gl.ARRAY_BUFFER,cbuf);gl.bufferSubData(gl.ARRAY_BUFFER,0,CB.subarray(0,cn*14));
+    const at=[['aP',2,0],['aT',2,8],['aR',4,16],['aA',4,32],['aS',2,48]].map(([n,s,off])=>{const l=gl.getAttribLocation(CP,n);gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,s,gl.FLOAT,false,56,off);return l});
+    const V=CP.u;bind(V.uQ,SEA.tex,0);bind(V.uB,TX.B,1);bind(V.uM,TX.M,2);bind(V.uW,TX.W,3);gl.uniform4fv(V.uMap,MAP);gl.uniform2f(V.uOff,o[0],o[1]);gl.uniform2fv(V.uCtr,ctr);gl.uniform1f(V.uFocus,PL.focus);gl.uniform1f(V.uZ,ZM);
+    gl.drawArrays(gl.TRIANGLES,0,cn);at.forEach(l=>gl.disableVertexAttribArray(l));gl.disable(gl.BLEND)}}
   buildQuads();if(!nv)return;
   gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.useProgram(LP);gl.bindBuffer(gl.ARRAY_BUFFER,lb);gl.bufferSubData(gl.ARRAY_BUFFER,0,LB.subarray(0,nv*10));
   const at=[['aP',2,0],['aT',2,8],['aA',4,16],['aS',2,32]].map(([n,s,off])=>{const l=gl.getAttribLocation(LP,n);gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,s,gl.FLOAT,false,40,off);return l});
   const V=LP.u;bind(V.uA,TX.A,0);bind(V.uD,TX.D,1);bind(V.uF,TX.F,2);bind(V.uB,TX.B,3);bind(V.uW,TX.W,4);bind(V.uR,RT.t,5);
-  gl.uniform2fv(V.uCtr,ctr);gl.uniform1f(V.uZ,ZM);gl.uniform4fv(V.uMap,MAP);gl.uniform2f(V.uOff,o[0],o[1]);gl.uniform1f(V.uFocus,PL.focus);gl.uniform1f(V.uHasF,PL.hasF);
+  gl.uniform2fv(V.uCtr,ctr);gl.uniform1f(V.uZ,ZM);gl.uniform4fv(V.uMap,MAP);gl.uniform2f(V.uOff,o[0],o[1]);gl.uniform1f(V.uFocus,PL.focus);gl.uniform1f(V.uHasF,PL.hasF);gl.uniform1f(V.uDust,PL.dust);
   gl.drawArrays(gl.TRIANGLES,0,nv);at.forEach(l=>gl.disableVertexAttribArray(l));
 }
 
@@ -979,7 +1129,7 @@ async function probeScenes(){await Promise.all(Object.entries(SCENES).map(async(
 function applyScene(k){const prev=SCENES[SC].card,next=SCENES[k].card;
   fields.forEach(f=>{const key=f.dataset.k,cur=f.innerText.trim();if(!cur||isDefault(key,cur))f.textContent=next[key]});
   const seal=card.querySelector('.seal');if(seal)seal.textContent=next.seal;
-  SC=k;DEF=next;document.querySelectorAll('.scene').forEach(b=>b.setAttribute('aria-current',b.dataset.s===k));placeSp(false);
+  SC=k;DEF=next;document.body.dataset.scene=k;$('hint').textContent=SCENES[k].hint;document.querySelectorAll('.scene').forEach(b=>b.setAttribute('aria-current',b.dataset.s===k));placeSp(false);
   try{const u=new URL(location.href);u.searchParams.delete('s');u.hash=k==='maple'?'':k;history.replaceState(null,'',u)}catch(e){}}
 let switching=false;
 async function setScene(k){if(k===SC||switching)return;switching=true;
@@ -1011,7 +1161,8 @@ cv.addEventListener('webglcontextlost',e=>e.preventDefault());cv.addEventListene
 /* ---------- 啟動 ---------- */
 async function boot(){
   if(!gl){$('veil').textContent='此瀏覽器不支援 WebGL，無法顯示場景';return}
-  SP=prog(VS_S,FS_S);LP=prog(VS_L,FS_L);RP=prog(VS_S,FS_R);
+  SP=prog(VS_S,FS_S);LP=prog(VS_L,FS_L);RP=prog(VS_S,FS_R);CP=prog(VS_C,FS_C);
+  cbuf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,cbuf);gl.bufferData(gl.ARRAY_BUFFER,CB.byteLength,gl.DYNAMIC_DRAW);
   qb=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,qb);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,1,1,-1,-1,1,1,-1,1]),gl.STATIC_DRAW);
   lb=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,lb);gl.bufferData(gl.ARRAY_BUFFER,LB.byteLength,gl.DYNAMIC_DRAW);
   TX.A=tex(makeAtlas(),true,true);
@@ -1023,12 +1174,14 @@ async function boot(){
   resize();await probeScenes();if(SCENES[q0]&&SCENES[q0].ok&&q0!==SC)applyScene(q0);await plates();loadBranches();
   for(let i=0;i<target();i++)leaves.push(newLeaf(true));
   for(let i=0;i<(RM?0:600);i++)step(1/25);   /* 預先模擬一段時間，讓地上已經鋪了些落葉 */
+  if(SEA.on)seaReset();   /* 海龜的「第一次 10–20 秒」從真正開場算起 */
   dust=Array.from({length:RM?30:(W<720?120:220)},()=>({x:rand(0,W),y:rand(0,H),d:rand(.1,.97),ph:rand(0,TAU),sp:rand(.3,1),vx:0,vy:0}));
   boke=Array.from({length:RM?3:(W<720?6:11)},()=>({x:rand(0,W),y:rand(-H*.05,H*.7),d:rand(.97,1),r:rand(28,84)*clamp(Math.min(W,H)/800,.7,1.2),ph:rand(0,TAU),sp:rand(.4,1)}));
   let last=performance.now();
   const frame=now=>{const dt=Math.min(.05,(now-last)/1000);last=now;step(dt);render();audioTick();requestAnimationFrame(frame)};
   render();requestAnimationFrame(()=>{$('veil').classList.add('off');requestAnimationFrame(frame);setTimeout(()=>{if(startOpen)setOpen(true);else orb.classList.add('call')},RM?0:1300)});
   let rt=0;addEventListener('resize',()=>{resize();clearTimeout(rt);rt=setTimeout(plates,250)});
+  if(qp.has('debug'))window.__card={SEA,step,render,gust,seaTap,get time(){return time}};   /* 測試用：?debug 時可從主控台快轉模擬 */
 }
 setTimeout(()=>boot().catch(e=>{console.error(e);$('veil').textContent='場景載入失敗：'+e.message}),30);
 }
