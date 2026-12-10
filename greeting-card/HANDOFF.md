@@ -22,7 +22,8 @@
   - 每季各自的圖組、聲音、落葉開關、樹枝、預設文字、印章；
   - `probeScenes()` 偵測到 `assets/beach/scene.jpg` 就自動開放海邊按鈕；
   - `setScene()` 淡入淡出切換，網址 `#beach` 或 `?s=beach` 直接開海邊。
-- **線上預覽**：發布在 claude.ai 的 artifact（slug `74cbe06f-0cf7-4f10-b5cd-9e3524941d4b`）。
+- **正式網址**：https://greeting-card.victor-studio.workers.dev （Cloudflare Worker，victor-studio 帳號；在 `greeting-card/` 跑 `wrangler deploy`，`.assetsignore` 排除 .md 與設定檔）。
+- **線上預覽**：也發布在 claude.ai 的 artifact（slug `74cbe06f-0cf7-4f10-b5cd-9e3524941d4b`）。
 
 - **介面（V1.1.0）**：右上「⋯」選單（編輯、聲音開關），下方季節列平時收合、只露出目前季節，閒置 6 秒淡出；動效照元件牆 MOTION-SPEC 的彈簧曲線。
 - **海邊場景（夏・宮古島，V1.2.0）**：

@@ -1,0 +1,10 @@
+{
+  "$schema": "C:/Users/User/AppData/Roaming/npm/node_modules/wrangler/config-schema.json",
+  "name": "greeting-card",
+  "account_id": "6fcf9090a4ca08cb40e2f3068cd6d902", // victor-studio
+  "compatibility_date": "2026-06-01",
+  // 純靜態：index.html + assets/；交接文件與設定檔由 .assetsignore 排除，不公開
+  "assets": {
+    "directory": "."
+  }
+}
