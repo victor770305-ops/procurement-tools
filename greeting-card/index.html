@@ -150,11 +150,23 @@ background:radial-gradient(closest-side,rgba(44,17,5,.58),rgba(44,17,5,.42) 45%,
    找不到時用下方的程式繪製版本。
    depth：白 = 近，黑 = 遠。focus：對焦深度。light：光源位置（圖片座標 0–1）。
    ============================================================ */
-const ASSETS={
-  landscape:{color:'assets/scene.jpg',depth:'assets/depth.png',fg:'assets/fg.png',focus:.71,light:[.2,0],glow:[.655,.6],haze:.03,dof:.35,center:[.6,.55]},
-  portrait:{color:'assets/scene-portrait.jpg',depth:'assets/depth-portrait.png',fg:'assets/fg-portrait.png',focus:.68,light:[.5,0],glow:[.5,.6],rays:[7,.5],haze:.03,dof:.35,center:[.5,.55],
-    fallback:'landscape',fallbackCenter:[.71,.55]}  /* 沒有直式圖時，改用橫式圖，以參道＋右側鳥居柱構圖 */
+/* 每個季節：圖組、聲音、飄落物、中景樹枝、預設賀卡文字。
+   ok＝圖片存在才開放（啟動時偵測主畫面圖），所以圖還沒到的季節會顯示「即將推出」 */
+const SCENES={
+  maple:{ok:true,kind:'maple',leaves:true,branches:'assets/branches.png',label:'秋・鳥居參道',
+    assets:{
+      landscape:{color:'assets/scene.jpg',depth:'assets/depth.png',fg:'assets/fg.png',focus:.71,light:[.2,0],glow:[.655,.6],haze:.03,dof:.35,center:[.6,.55]},
+      portrait:{color:'assets/scene-portrait.jpg',depth:'assets/depth-portrait.png',fg:'assets/fg-portrait.png',focus:.68,light:[.5,0],glow:[.5,.6],rays:[7,.5],haze:.03,dof:.35,center:[.5,.55],
+        fallback:'landscape',fallbackCenter:[.71,.55]}},  /* 沒有直式圖時，改用橫式圖，以參道＋右側鳥居柱構圖 */
+    card:{to:'致 親愛的你',title:'楓紅了，\n想起你。',msg:'秋風把整條參道染成了暖色，\n一片一片落下的，都是想對你說的話。\n願這個季節，你被溫柔包圍。',from:'— 在楓樹下寫給你',seal:'秋楓'}},
+  beach:{ok:false,kind:'beach',leaves:false,branches:null,label:'夏・宮古島',
+    assets:{   /* 參數在圖到之後再依畫面微調 */
+      landscape:{color:'assets/beach/scene.jpg',depth:'assets/beach/depth.png',fg:'assets/beach/fg.png',water:'assets/beach/water.png',focus:.6,light:[.08,-.25],glow:[.5,.42],rays:[0,0],haze:.02,dof:.2,center:[.5,.55]},
+      portrait:{color:'assets/beach/scene-portrait.jpg',depth:'assets/beach/depth-portrait.png',fg:'assets/beach/fg-portrait.png',water:'assets/beach/water-portrait.png',focus:.6,light:[.2,-.2],glow:[.5,.3],rays:[0,0],haze:.02,dof:.2,center:[.5,.55],
+        fallback:'landscape',fallbackCenter:[.5,.55]}},
+    card:{to:'致 親愛的你',title:'海風吹來，\n想起你。',msg:'午後的海是透明的藍，\n浪一次一次輕輕靠岸，\n像我想對你說的話。',from:'— 在海邊寫給你',seal:'夏海'}}
 };
+let SC='maple';
 
 const cv=document.getElementById('scene');
 const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -525,12 +537,13 @@ function branchLayout(){const pt=H>W*1.05,wA=(pt?.8:.4)*W,wB=(pt?.72:.3)*W,hA=wA
     pA=.3*H,pB=(pt?.16:.78)*H,   /* 橫式：A 在右側中段、B 在左下（避開左上的賀卡文字）；直式：A 在右、B 在左上 */xA=W*1.01-wA,xB=-.01*W,yA=pA-.267*hA,yB=pB-.271*hB;
   return{r:[xA/W,yA/H,wA/W,hA/H,xB/W,yB/H,wB/W,hB/H],p:[(xA+wA)/W,pA/H,xB/W,pB/H]}}
 const loadImg=src=>new Promise(r=>{const i=new Image();i.onload=()=>r(i);i.onerror=()=>r(null);i.src=src});
-loadImg('assets/branches.png').then(i=>{if(i&&gl)TX.K=tex(i)});
+function loadBranches(){const want=SC,src=SCENES[SC].branches;if(TX.K){gl.deleteTexture(TX.K);TX.K=null}
+  if(src)loadImg(src).then(i=>{if(i&&gl&&SC===want)TX.K=tex(i)})}
 let orient='';
 async function plates(){
-  const o=H>W*1.05?'portrait':'landscape';if(o===orient)return;orient=o;
-  let A=ASSETS[o],img=await loadImg(A.color);
-  if(!img&&A.fallback){img=await loadImg(ASSETS[A.fallback].color);if(img)A={...ASSETS[A.fallback],center:A.fallbackCenter}}
+  const o=H>W*1.05?'portrait':'landscape',key=SC+':'+o;if(key===orient)return;orient=key;
+  const AS=SCENES[SC].assets;let A=AS[o],img=await loadImg(A.color);
+  if(!img&&A.fallback){img=await loadImg(AS[A.fallback].color);if(img)A={...AS[A.fallback],center:A.fallbackCenter}}
   if(img){
     const dimg=await loadImg(A.depth),fimg=await loadImg(A.fg);
     usePlates({color:img,depth:dimg||fakeDepth(img.width,img.height,A),fg:fimg,focus:A.focus,light:A.light,glow:A.glow,rays:A.rays,haze:A.haze,dof:A.dof,center:A.center});
@@ -584,7 +597,7 @@ const OFFK=[.025,.014];let ZM=0;
 const offUV=()=>[cam.x*OFFK[0],cam.y*OFFK[1]];
 /* 畫面上某深度的點，因鏡頭平移＋推近而產生的位移（與著色器 warp 對應） */
 const shift=(d,x=W/2,y=H/2)=>{const o=offUV(),k=d-PL.focus;return[o[0]*k/MAP[0]*W+(x-W/2)*ZM*k,o[1]*k/MAP[1]*H+(y-H/2)*ZM*k,1+ZM*k]};
-const target=()=>RM?22:(W<720?44:70),MAXG=RM?40:(W<720?90:150);
+const target=()=>!SCENES[SC].leaves?0:RM?22:(W<720?44:70),MAXG=RM?40:(W<720?90:150);
 const CORN=[[-.5,-.5,0,0],[.5,-.5,1,0],[.5,.5,1,1],[-.5,-.5,0,0],[.5,.5,1,1],[-.5,.5,0,1]];
 function quad(x,y,A,B,C,D,cell,al,fl,bias,dep){
   if(nv>=MAXQ*6)return;const u0=(cell%8)/8,v0=Math.floor(cell/8)/8;
@@ -610,7 +623,7 @@ function gust(x,y){
     if(L.st){if(d<Rr*1.1&&Math.random()<.8){const f=1-d/(Rr*1.1),sc=.3+L.d;L.st=0;L.t=0;L.a=Math.max(L.a,.6);L.y-=2;L.vy=-rand(70,150)*f*sc;L.vx=(dx/d*.6+(x<W*.5?1:-1))*rand(60,130)*f*sc;L.wrx=rand(2,5)*(Math.random()<.5?-1:1);L.gy=H+99}continue}
     if(d<Rr){const f=(1-d/Rr)**2;L.vx+=dx/d*f*300*(.3+L.d);L.vy+=dy/d*f*160*(.3+L.d)-f*110*(.3+L.d);L.wrx*=1+f*2}}
   for(const m of dust){const dx=m.x-x,dy=m.y-y,d=Math.hypot(dx,dy)||1;if(d<Rr){const f=(1-d/Rr)**2;m.vx+=(dx/d*.7-dy/d*.5)*f*160;m.vy+=(dy/d*.7+dx/d*.5)*f*120-f*40}}
-  const n=RM?3:Math.round(rand(6,10));for(let i=0;i<n;i++){const L=newLeaf(false);L.y=rand(-40,H*.15);L.a=0;L.vx=(x<W*.5?1:-1)*rand(20,60);leaves.push(L)}
+  const n=!SCENES[SC].leaves?0:RM?3:Math.round(rand(6,10));for(let i=0;i<n;i++){const L=newLeaf(false);L.y=rand(-40,H*.15);L.a=0;L.vx=(x<W*.5?1:-1)*rand(20,60);leaves.push(L)}
 }
 function step(dt){
   time+=dt;
@@ -717,7 +730,7 @@ function render(){
    事件：鳥居後方偶爾兩三聲鳥叫／石徑旁草叢一小段蟲鳴
    導演：事件之間一定留 7–15 秒只有風，事件不重疊 */
 let AU=null,soundOn=false,auT=0;
-function buildAudio(A){
+function buildAudio(A,kind='maple'){
   const sr=A.sampleRate,R=Math.random,rr=(a,b)=>a+R()*(b-a);
   const buf=(sec,ch,fill)=>{const b=A.createBuffer(ch,Math.round(sr*sec),sr);for(let c=0;c<ch;c++)fill(b.getChannelData(c),c);
     const f=Math.round(sr*.08);for(let c=0;c<ch;c++){const d=b.getChannelData(c);for(let k=0;k<f;k++){const m=k/f;d[k]*=m;d[d.length-1-k]*=m}}return b};
@@ -730,13 +743,60 @@ function buildAudio(A){
   const lp=A.createBiquadFilter();lp.type='lowpass';lp.frequency.value=260;lp.Q.value=.25;
   const wg=A.createGain();wg.gain.value=.2;wind.connect(lp).connect(wg).connect(master);
   const rust=[];   /* 合成的葉聲聽起來像雜訊或流水，先不放；之後改用真實錄音 */
+  const panTo=(node,v,bus)=>{if(A.createStereoPanner){const p=A.createStereoPanner();p.pan.value=v;node.connect(p).connect(bus)}else node.connect(bus)};
+  if(kind==='beach')return beachAudio();
+  /* ---------- 海邊（宮古島，下午）：一道道海浪＋遠處海潮＋偶爾的燕鷗 ---------- */
+  function beachAudio(){
+    const noise=buf(6,2,d=>{for(let k=0;k<d.length;k++)d[k]=R()*2-1});
+    const brown=buf(8,2,d=>{let l=0;for(let k=0;k<d.length;k++){l=(l+.02*(R()*2-1))/1.02;d[k]=l*3}});
+    /* 泡沫裡氣泡破裂的小脆響：音高上揚的短促共鳴，越後面越稀疏 */
+    const fizz=()=>buf(5,1,d=>{const N=d.length;let k=0;
+      while(true){const t=k/N,dens=Math.pow(1-t,1.5);k+=Math.round(sr*rr(.003,.022)/Math.max(.06,dens));if(k>=N)break;
+        const f0=rr(1400,5200),len=Math.round(sr*rr(.006,.018)),a=rr(.15,1)*dens,rise=rr(6,14);let ph=0;
+        for(let n=0;n<len&&k+n<N;n++){const tt=n/sr;ph+=6.2832*f0*(1+rise*tt)/sr;d[k+n]+=Math.sin(ph)*Math.exp(-n/(len*.3))*a*.5}}});
+    const FZ=[fizz(),fizz(),fizz()];
+    const loops=[];
+    /* 遠處持續的海潮：很低、很輕 */
+    const surf=A.createBufferSource();surf.buffer=brown;surf.loop=true;const sLP=A.createBiquadFilter();sLP.type='lowpass';sLP.frequency.value=380;
+    const sG=A.createGain();sG.gain.value=.12;surf.connect(sLP).connect(sG).connect(master);surf.start();loops.push(surf);
+    const src=(b,t,off,dur)=>{const s=A.createBufferSource();s.buffer=b;s.start(t,off);s.stop(t+dur);return s};
+    const filt=(type,f,q=.7)=>{const x=A.createBiquadFilter();x.type=type;x.frequency.value=f;x.Q.value=q;return x};
+    function wave(t){const pan=rr(-.35,.35),big=rr(.7,1.15)*.55,   /* 整體壓到和楓葉場景差不多的輕柔 */
+      T=rr(1.8,2.8),e=t+T;
+      /* 1 湧近：低沉、漸強 */
+      const f1=filt('lowpass',250,.5),g1=A.createGain();f1.frequency.setValueAtTime(250,t);f1.frequency.exponentialRampToValueAtTime(950,e);f1.frequency.exponentialRampToValueAtTime(300,e+3);
+      g1.gain.setValueAtTime(.0001,t);g1.gain.exponentialRampToValueAtTime(.34*big,e);g1.gain.exponentialRampToValueAtTime(.0001,e+3.2);
+      src(brown,t,rr(0,7),T+3.3).connect(f1).connect(g1);panTo(g1,pan*.5,master);
+      /* 2 拍岸：嘩 */
+      const f2=filt('bandpass',1400,.55),g2=A.createGain();f2.frequency.setValueAtTime(1500,e);f2.frequency.exponentialRampToValueAtTime(650,e+2.6);
+      g2.gain.setValueAtTime(.0001,e-.05);g2.gain.linearRampToValueAtTime(.2*big,e+.14);g2.gain.exponentialRampToValueAtTime(.0001,e+2.9);
+      src(noise,e-.05,rr(0,3),3).connect(f2).connect(g2);panTo(g2,pan,master);
+      /* 3 退去：細碎的嘶嘶聲 */
+      const f3=filt('highpass',2600,.5),f3b=filt('lowpass',8500,.5),g3=A.createGain();
+      g3.gain.setValueAtTime(.0001,e+.3);g3.gain.linearRampToValueAtTime(.055*big,e+.9);g3.gain.exponentialRampToValueAtTime(.0001,e+5);
+      src(noise,e+.3,rr(0,1),4.8).connect(f3).connect(f3b).connect(g3);panTo(g3,clamp(pan*1.4,-.8,.8),master);
+      /* 4 氣泡 */
+      const s4=A.createBufferSource();s4.buffer=FZ[R()*3|0];s4.playbackRate.value=rr(.9,1.1);const f4=filt('highpass',1200,.5),g4=A.createGain();g4.gain.value=.4*big;
+      s4.connect(f4).connect(g4);panTo(g4,clamp(-pan,-.6,.6),master);s4.start(e+.45);s4.stop(e+5.6);
+      return T}
+    /* 燕鷗：遠處短促的「嘰哩、嘰哩」 */
+    const tBus=A.createGain(),tLP=filt('lowpass',5200),tDry=A.createGain(),tWet=A.createGain();tDry.gain.value=.5;tWet.gain.value=.55;
+    tBus.connect(tLP);tLP.connect(tDry).connect(master);tLP.connect(tWet).connect(verb);
+    function terns(t){const pan=rr(-.5,.5),k=rr(.93,1.07),groups=2+(R()*2|0);let x=0;
+      for(let g=0;g<groups;g++){const n=2+(R()*2|0);for(let i=0;i<n;i++){tone(t+x,.11,[2500,3300,3000,2600].map(f=>f*k),rr(.035,.05),pan,tBus,.35);x+=rr(.14,.22)}x+=rr(.5,1.2)}
+      return x}
+    let nextWave=A.currentTime+rr(.3,1.5),nextEv=A.currentTime+rr(6,12);
+    function sched(until){while(nextWave<until){wave(nextWave);nextWave+=rr(6.5,10)}
+      while(nextEv<until){const d=terns(nextEv);nextEv+=d+rr(12,26)}}
+    wind.start();loops.push(wind);
+    return{A,master,lp,wg,rust,sched,skip:t=>{if(nextWave<t)nextWave=t+rr(.5,2);if(nextEv<t)nextEv=t+rr(5,10)},
+      stop:()=>loops.forEach(l=>{try{l.stop()}catch(e){}})}}
   /* 鳥：鳥居後方，遠、柔、帶殘響 */
   const birdBus=A.createGain();birdBus.gain.value=1;const bLP=A.createBiquadFilter();bLP.type='lowpass';bLP.frequency.value=6200;
   const bDry=A.createGain();bDry.gain.value=.55;const bWet=A.createGain();bWet.gain.value=.5;birdBus.connect(bLP);bLP.connect(bDry).connect(master);bLP.connect(bWet).connect(verb);
   /* 蟲：石徑旁草叢，近、乾 */
   const bugBus=A.createGain();const gHP=A.createBiquadFilter();gHP.type='highpass';gHP.frequency.value=2200;
   const gDry=A.createGain();gDry.gain.value=1;const gWet=A.createGain();gWet.gain.value=.15;bugBus.connect(gHP);gHP.connect(gDry).connect(master);gHP.connect(gWet).connect(verb);
-  const panTo=(node,v,bus)=>{if(A.createStereoPanner){const p=A.createStereoPanner();p.pan.value=v;node.connect(p).connect(bus)}else node.connect(bus)};
 
   /* 一個音：頻率曲線＋音量包絡（加一點二倍泛音） */
   function tone(t,dur,curve,amp,pan,bus,h2=.12){
@@ -780,9 +840,9 @@ function buildAudio(A){
   function sched(until){bed(until);while(nextAt<until){let kind=R()<.75?'birds':'bugs';if(kind==='bugs'&&last==='bugs')kind='birds';
       last=kind;const dur=kind==='birds'?birds(nextAt):bugs(nextAt);nextAt+=dur+rr(3,7)}}
   wind.start();
-  return{A,master,lp,wg,rust,sched,skip:t=>{if(nextAt<t)nextAt=t+rr(2,4);for(const v of voices)if(v.next<t)v.next=t+rr(.2,2)}};
+  return{A,master,lp,wg,rust,sched,skip:t=>{if(nextAt<t)nextAt=t+rr(2,4);for(const v of voices)if(v.next<t)v.next=t+rr(.2,2)},stop:()=>{try{wind.stop()}catch(e){}}};
 }
-function initAudio(){AU=buildAudio(new(window.AudioContext||window.webkitAudioContext)())}
+function initAudio(){AU=buildAudio(new(window.AudioContext||window.webkitAudioContext)(),SCENES[SC].kind)}
 function audioTick(){
   if(!AU||!soundOn)return;const n=AU.A.currentTime;if(n-auT<.15)return;auT=n;
   AU.skip(n);AU.sched(n+1.5);   /* 分頁切走時不補播，回來後重新留白 */
@@ -795,10 +855,12 @@ function audioTick(){
 const $=id=>document.getElementById(id),card=$('card'),fields=[...card.querySelectorAll('[data-k]')],toastEl=$('toast');
 let tt=0;function toast(m){toastEl.textContent=m;toastEl.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>toastEl.classList.remove('show'),2200)}
 let hinted=false;function hideHint(){if(!hinted){hinted=true;$('hint').classList.add('gone')}}
-const DEF={};fields.forEach(f=>DEF[f.dataset.k]=f.textContent);
+let DEF=SCENES.maple.card;
 let saved={};try{saved=JSON.parse(localStorage.getItem('maple-card')||'{}')||{}}catch(e){}
 const qp=new URLSearchParams(location.search);
-fields.forEach(f=>{const k=f.dataset.k,v=qp.get(k)??saved[k];if(typeof v==='string'&&v.trim())f.textContent=v.slice(0,400)});
+/* 存下來的若只是某個季節的預設文字，視為沒改過，跟著目前的季節走 */
+const isDefault=(key,val)=>Object.values(SCENES).some(S=>S.card[key].trim()===String(val).trim());
+fields.forEach(f=>{const k=f.dataset.k,v=qp.get(k)??saved[k];if(typeof v==='string'&&v.trim()&&!(qp.get(k)==null&&isDefault(k,v)))f.textContent=v.slice(0,400)});
 const save=()=>{const o={};fields.forEach(f=>o[f.dataset.k]=f.innerText.trim());try{localStorage.setItem('maple-card',JSON.stringify(o))}catch(e){}};
 fields.forEach(f=>f.addEventListener('input',save));
 const canShare=window.self===window.top&&/^https?:$/.test(location.protocol);
@@ -821,11 +883,31 @@ $('edit').addEventListener('click',()=>{
 });
 $('reset').addEventListener('click',()=>{fields.forEach(f=>f.textContent=DEF[f.dataset.k]);save();toast('已還原預設文字')});
 $('share').addEventListener('click',async()=>{const p=new URLSearchParams();fields.forEach(f=>p.set(f.dataset.k,f.innerText.trim()));
-  const url=location.origin+location.pathname+'?'+p.toString();
+  if(SC!=='maple')p.set('s',SC);const url=location.origin+location.pathname+'?'+p.toString();
   try{await navigator.clipboard.writeText(url);toast('分享連結已複製')}catch(e){history.replaceState(null,'',url);toast('連結已放到網址列，可直接複製')}});
 $('sound').addEventListener('click',()=>{try{if(!AU)initAudio();soundOn=!soundOn;AU.A.resume();AU.master.gain.setTargetAtTime(soundOn?.16:0,AU.A.currentTime,1.2);
   $('sound').setAttribute('aria-pressed',soundOn);$('snd-on').hidden=!soundOn;$('snd-off').hidden=soundOn}catch(e){toast('此瀏覽器無法播放聲音')}});
-document.querySelectorAll('.scene').forEach(b=>b.addEventListener('click',()=>{if(b.getAttribute('aria-disabled')==='true')toast(b.querySelector('span').firstChild.textContent.trim()+'場景即將推出')}));
+document.querySelectorAll('.scene').forEach(b=>b.addEventListener('click',()=>{const k=b.dataset.s;
+  if(SCENES[k]&&SCENES[k].ok)setScene(k);else toast(b.querySelector('span').firstChild.textContent.trim()+'場景即將推出')}));
+/* ---------- 切換季節 ---------- */
+async function probeScenes(){await Promise.all(Object.entries(SCENES).map(async([k,S])=>{if(S.ok)return;
+  const ok=!!(await loadImg(S.assets.landscape.color));S.ok=ok;const b=document.querySelector('.scene[data-s="'+k+'"]');
+  if(ok&&b){b.removeAttribute('aria-disabled');const sm=b.querySelector('small');if(sm)sm.textContent=S.label}}))}
+/* 換季節時的文字：沒改過的欄位換成新季節的預設，改過的保留；印章跟著季節 */
+function applyScene(k){const prev=SCENES[SC].card,next=SCENES[k].card;
+  fields.forEach(f=>{const key=f.dataset.k,cur=f.innerText.trim();if(!cur||isDefault(key,cur))f.textContent=next[key]});
+  const seal=card.querySelector('.seal');if(seal)seal.textContent=next.seal;
+  SC=k;DEF=next;document.querySelectorAll('.scene').forEach(b=>b.setAttribute('aria-current',b.dataset.s===k));
+  try{const u=new URL(location.href);u.searchParams.delete('s');u.hash=k==='maple'?'':k;history.replaceState(null,'',u)}catch(e){}}
+let switching=false;
+async function setScene(k){if(k===SC||switching)return;switching=true;
+  const v=$('veil');v.textContent='';v.style.transition='opacity .7s ease';v.classList.remove('off');
+  if(AU){const old=AU,n=old.A.currentTime;old.master.gain.setTargetAtTime(0,n,.5);setTimeout(()=>{old.stop&&old.stop();try{old.master.disconnect()}catch(e){}},3500)}
+  await new Promise(r=>setTimeout(r,750));
+  applyScene(k);orient='';await plates();loadBranches();
+  leaves.length=0;for(let i=0;i<target();i++)leaves.push(newLeaf(true));for(let i=0;i<(RM||!SCENES[SC].leaves?0:300);i++)step(1/25);
+  if(AU){const ctx=AU.A;AU=buildAudio(ctx,SCENES[SC].kind);if(soundOn)AU.master.gain.setTargetAtTime(.16,ctx.currentTime,1.5)}
+  requestAnimationFrame(()=>{v.classList.add('off');setTimeout(()=>{v.style.transition='';switching=false},800)})}
 cv.addEventListener('pointerdown',e=>{if(!card.classList.contains('editing'))gust(e.clientX,e.clientY)});
 addEventListener('pointermove',e=>{const now=performance.now(),dt=Math.max(.008,(now-ptr.t)/1000);
   if(ptr.t&&ptr.active){ptr.vx=clamp(lerp(ptr.vx,(e.clientX-ptr.x)/dt,.5),-3000,3000);ptr.vy=clamp(lerp(ptr.vy,(e.clientY-ptr.y)/dt,.5),-3000,3000)}
@@ -855,7 +937,8 @@ async function boot(){
   {const n=new Uint8Array(64*64*4);for(let i=0;i<n.length;i+=4){n[i]=n[i+1]=n[i+2]=Math.random()*255;n[i+3]=255}
    TX.N=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,TX.N);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,64,64,0,gl.RGBA,gl.UNSIGNED_BYTE,n);
    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.REPEAT);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.REPEAT)}
-  resize();await plates();
+  const q0=(qp.get('s')||location.hash.slice(1)).toLowerCase();
+  resize();await probeScenes();if(SCENES[q0]&&SCENES[q0].ok&&q0!==SC)applyScene(q0);await plates();loadBranches();
   for(let i=0;i<target();i++)leaves.push(newLeaf(true));
   for(let i=0;i<(RM?0:600);i++)step(1/25);   /* 預先模擬一段時間，讓地上已經鋪了些落葉 */
   dust=Array.from({length:RM?30:(W<720?120:220)},()=>({x:rand(0,W),y:rand(0,H),d:rand(.1,.97),ph:rand(0,TAU),sp:rand(.3,1),vx:0,vy:0}));
